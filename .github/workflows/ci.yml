@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Validate deploy bundle
+        run: npx wrangler deploy --dry-run --outdir .wrangler/dry-run
+
+  deploy:
+    needs: check
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://dashboard.nuxsh.workers.dev
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Deploy
+        run: npx wrangler deploy --var VERSION:${{ github.sha }} --message "${{ github.sha }}"
+      - name: Smoke test
+        run: |
+          for i in $(seq 1 12); do
+            v=$(curl -fsS https://dashboard.nuxsh.workers.dev/api/health | jq -r .version || true)
+            [ "$v" = "${{ github.sha }}" ] && echo "live: $v" && exit 0
+            echo "waiting for rollout (saw: ${v:-none})"; sleep 5
+          done
+          echo "::error::deployed version never went live"; exit 1

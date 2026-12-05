@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Desk">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<title>Desk</title>
+<!-- styles -->
+</head>
+<body>
+<main id="shift">
+  <div id="track">
+    <section class="page" id="p-clock">
+      <div class="clock-time" id="time">--:--</div>
+      <div class="clock-date" id="date"></div>
+      <div class="weather" id="weather">
+        <span class="w-temp" id="w-temp">--°</span>
+        <span class="w-meta"><span id="w-cond"></span><span class="tertiary" id="w-range"></span></span>
+      </div>
+      <div class="hourly" id="hourly"></div>
+    </section>
+    <section class="page placeholder" id="p-music"><span class="label">Now Playing</span></section>
+    <section class="page placeholder" id="p-today"><span class="label">Today</span></section>
+  </div>
+  <nav class="dots" id="dots"></nav>
+</main>
+<div class="stale" id="stale" hidden></div>
+<pre class="debug" id="debug" hidden></pre>
+<!-- script -->
+</body>
+</html>

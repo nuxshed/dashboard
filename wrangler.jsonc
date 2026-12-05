@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dashboard",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+
+  // Built client (scripts/build.mjs). /api/* and /auth/* always hit the Worker first;
+  // everything else is served straight from the asset store.
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/auth/*"]
+  },
+
+  // Spotify access/refresh tokens. Free tier = 1,000 writes/day: never write per poll.
+  "kv_namespaces": [{ "binding": "KV", "id": "cd0c6b547a4741499acd231d08bac967" }],
+
+  // Non-secret defaults. Secrets (DASH_KEY, SPOTIFY_*, TODOIST_TOKEN) come from
+  // .dev.vars locally and `wrangler secret put` in production.
+  "vars": {
+    "VERSION": "dev"
+  },
+
+  "observability": { "enabled": true }
+}

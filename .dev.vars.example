@@ -1,0 +1,5 @@
+# Copy to .dev.vars for `npm run dev`. Production uses `wrangler secret put <NAME>`.
+DASH_KEY=change-me-long-random-string
+# SPOTIFY_CLIENT_ID=
+# SPOTIFY_CLIENT_SECRET=
+# TODOIST_TOKEN=

@@ -1,0 +1,29 @@
+{
+  "name": "dashboard",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "node scripts/build.mjs && wrangler dev",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc -p worker && tsc -p client",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm test && npm run build",
+    "types": "wrangler types worker/worker-configuration.d.ts",
+    "deploy": "npm run build && wrangler deploy",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.171.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261201.1": true
+  }
+}
