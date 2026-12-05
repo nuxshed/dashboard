@@ -12,7 +12,8 @@ const routes: Record<string, Handler> = {
   // Client-side errors from the iPad (no Web Inspector there). Shows up in `wrangler tail`
   // and Workers Logs.
   "POST /api/log": async (req) => {
-    const text = (await req.text()).slice(0, config.logLimit);
+    // Redact anything that looks like the dashboard key before it reaches logs.
+    const text = (await req.text()).slice(0, config.logLimit).replace(/([?&]k=)[^&\s"]+/g, "$1[redacted]");
     console.warn("client:", text);
     return new Response(null, { status: 204 });
   },

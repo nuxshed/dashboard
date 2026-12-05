@@ -52,10 +52,12 @@ describe("routing", () => {
     expect(await (await call("/")).text()).toBe("asset");
   });
 
-  it("accepts client logs", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    const res = await call("/api/log", { method: "POST", body: "boom", headers: { "x-dash-key": KEY } });
+  it("accepts client logs and redacts the key", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const body = `boom @https://dash.test/?k=${KEY}&x=1`;
+    const res = await call("/api/log", { method: "POST", body, headers: { "x-dash-key": KEY } });
     expect(res.status).toBe(204);
+    expect(warn.mock.calls[0]!.join(" ")).not.toContain(KEY);
   });
 });
 

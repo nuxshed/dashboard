@@ -31,7 +31,8 @@ export function installDebug(send: Sink): void {
   setInterval(() => (sentThisMinute = 0), 60000);
 
   window.onerror = (message, source, line, col) => {
-    report(String(message) + " @" + (source || "?") + ":" + line + ":" + col);
+    // Drop the query string: on inline scripts `source` is the page URL, which carries ?k=.
+    report(String(message) + " @" + (source || "?").split("?")[0] + ":" + line + ":" + col);
   };
   window.addEventListener("unhandledrejection", (e: PromiseRejectionEvent) => {
     const r = e.reason;
