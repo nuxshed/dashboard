@@ -95,30 +95,10 @@ button, input { font: inherit; color: inherit; background: none; border: 0; outl
 .cal .o { color: var(--faint); }
 .cal .t b { background: #2c2c2c; color: #fff; }
 
-/* ---------- clock: split-flap tiles ---------- */
-.bigclock { padding: 20px 20px 16px; }
-.bc-time { display: flex; justify-content: center; align-items: center; }
-.bc-tile {
-  position: relative;
-  width: 66px;
-  height: 100px;
-  margin: 0 3px;
-  border-radius: 8px;
-  background: #1c1c1c;
-  font-size: 80px;
-  font-weight: 700;
-  line-height: 100px;
-  text-align: center;
-  letter-spacing: -0.02em;
-  color: var(--bright);
-  overflow: hidden;
-}
-/* The flap seam: a hairline of background colour through the middle of each tile. */
-.bc-tile:after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 2px; margin-top: -1px; background: var(--card); }
-.bc-colon { width: 24px; height: 100px; position: relative; }
-.bc-colon i { position: absolute; left: 50%; width: 8px; height: 8px; margin-left: -4px; border-radius: 2px; background: var(--accent); }
-.bc-colon i:first-child { top: 34px; }
-.bc-colon i:last-child { bottom: 34px; }
+/* ---------- clock ---------- */
+.bigclock { padding: 22px 22px 18px; }
+.bc-time { font-size: 104px; font-weight: 700; line-height: 1; letter-spacing: -0.04em; text-align: center; color: var(--bright); }
+.bc-colon { color: var(--accent); }
 .bc-date {
   display: flex;
   justify-content: space-between;
