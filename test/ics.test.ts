@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseUrls } from "../worker/calendar";
+import { parseUrls, readLimited } from "../worker/calendar";
 import { parseIcs, wallToUtc } from "../worker/ics";
 
 const TZ = "Asia/Kolkata";
@@ -68,10 +68,36 @@ describe("ics", () => {
     expect(cal.events[0]!.end - cal.events[0]!.start).toBe(15 * 60000);
   });
 
+  it("stays bounded on hostile input and still finds today's instance of an old series", () => {
+    const t0 = performance.now();
+    const cal = parseIcs(
+      ics(
+        // Daily since 2010 with no end: must jump to the window, not step 6000 days.
+        ev("UID:old", "SUMMARY:Daily", "DTSTART;TZID=Asia/Kolkata:20100101T090000", "RRULE:FREQ=DAILY"),
+        // BYDAY repeated thousands of times collapses to the 7 weekdays.
+        ev("UID:spam", "SUMMARY:Spam", "DTSTART;TZID=Asia/Kolkata:20261201T090000", "RRULE:FREQ=WEEKLY;BYDAY=" + Array(5000).fill("MO").join(",")),
+        ev("UID:ex", "SUMMARY:Ex", "DTSTART;TZID=Asia/Kolkata:20261201T090000", "RRULE:FREQ=DAILY", "EXDATE:" + Array(5000).fill("20261202T033000Z").join(",")),
+      ),
+      TZ,
+      Date.UTC(2026, 11, 7),
+      Date.UTC(2026, 11, 9),
+    );
+    const elapsed = performance.now() - t0;
+    const daily = cal.events.filter((e) => e.title === "Daily").map((e) => new Date(e.start).toISOString().slice(0, 10));
+    expect(daily).toEqual(["2026-12-07", "2026-12-08"]);
+    expect(cal.events.filter((e) => e.title === "Spam")).toHaveLength(1); // Mon 7 Dec
+    expect(elapsed).toBeLessThan(50);
+  });
+
   it("converts wall time in DST zones", () => {
     // New York switches to EDT on 2026-03-08 at 02:00.
     expect(wallToUtc({ y: 2026, mo: 3, d: 7, h: 9, mi: 0, s: 0 }, "America/New_York")).toBe(Date.UTC(2026, 2, 7, 14));
     expect(wallToUtc({ y: 2026, mo: 3, d: 9, h: 9, mi: 0, s: 0 }, "America/New_York")).toBe(Date.UTC(2026, 2, 9, 13));
+  });
+
+  it("refuses feeds over the byte limit", async () => {
+    await expect(readLimited(new Response("x".repeat(100)), 50)).rejects.toThrow("too large");
+    await expect(readLimited(new Response("BEGIN:VCALENDAR"), 50)).resolves.toBe("BEGIN:VCALENDAR");
   });
 
   it("accepts webcal and comma or newline separated URL lists", () => {

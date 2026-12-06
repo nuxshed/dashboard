@@ -77,7 +77,12 @@ function row(e: CalendarEvent, now: number): HTMLElement {
   const bar = el("i", "ev-bar");
   bar.style.background = cal ? cal.color : "#5a5a5a";
   r.appendChild(bar);
-  r.appendChild(el("span", "ev-time" + (e.allDay ? " ad" : ""), e.allDay ? "All day" : live ? "now" : hm(e.start)));
+  const time = el("span", "ev-time", e.allDay ? "all" : live ? "now" : hm(e.start));
+  if (e.allDay) {
+    time.appendChild(document.createElement("br"));
+    time.appendChild(document.createTextNode("day"));
+  }
+  r.appendChild(time);
   const main = el("div", "ev-main");
   main.appendChild(el("div", "ev-title", e.title));
   const meta: string[] = [];

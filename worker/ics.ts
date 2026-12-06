@@ -45,7 +45,7 @@ interface Raw {
   end?: Stamp;
   durationMs?: number;
   rrule?: Record<string, string>;
-  exdates: number[];
+  exdates: Set<number>;
   recurrenceId?: number;
   cancelled: boolean;
 }
@@ -138,7 +138,10 @@ export function parseIcs(text: string, zone: string, windowStart: number, window
 
   for (const line of unfold(text)) {
     if (line.startsWith("BEGIN:")) {
-      if (line === "BEGIN:VEVENT") ev = { uid: "", title: "", location: "", exdates: [], cancelled: false };
+      if (line === "BEGIN:VEVENT") {
+        if (raws.length >= MAX_VEVENTS) break; // bound work on huge or hostile feeds
+        ev = { uid: "", title: "", location: "", exdates: new Set(), cancelled: false };
+      }
       else if (ev) depth++;
       continue;
     }
@@ -193,7 +196,10 @@ export function parseIcs(text: string, zone: string, windowStart: number, window
         break;
       }
       case "EXDATE":
-        for (const v of value.split(",")) ev.exdates.push(stampUtc(parseStamp(v, params, calZone)));
+        for (const v of value.split(",")) {
+          if (ev.exdates.size >= MAX_EXDATES) break;
+          ev.exdates.add(stampUtc(parseStamp(v, params, calZone)));
+        }
         break;
       case "RECURRENCE-ID":
         ev.recurrenceId = stampUtc(parseStamp(value, params, calZone));
@@ -219,7 +225,7 @@ export function parseIcs(text: string, zone: string, windowStart: number, window
         : [start];
     for (const s of starts) {
       if (r.rrule && r.recurrenceId === undefined) {
-        if (r.exdates.indexOf(s) >= 0 || overridden.has(r.uid + "@" + s)) continue;
+        if (r.exdates.has(s) || overridden.has(r.uid + "@" + s)) continue;
       }
       const e = s + Math.max(duration, 0);
       if (e < windowStart || s > windowEnd) continue;
@@ -234,7 +240,11 @@ export function parseIcs(text: string, zone: string, windowStart: number, window
 // ---------- recurrence ----------
 
 const DAY_CODES = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
-const MAX_ITER = 1500;
+/** Work limits: the Worker has ~10 ms of CPU per request on the free plan. */
+const MAX_ITER = 1500; // periods stepped per recurring event
+const MAX_EVALS = 3000; // candidate dates evaluated per recurring event
+const MAX_VEVENTS = 5000;
+const MAX_EXDATES = 500;
 
 /** Occurrence start times (UTC ms) of a recurring event that begin before `windowEnd`. */
 function expand(dtstart: Stamp, rule: Record<string, string>, windowStart: number, windowEnd: number): number[] {
@@ -242,18 +252,21 @@ function expand(dtstart: Stamp, rule: Record<string, string>, windowStart: numbe
   const interval = Math.max(1, +(rule.INTERVAL ?? 1));
   const count = rule.COUNT ? +rule.COUNT : Infinity;
   const until = rule.UNTIL ? stampUtc(parseStamp(rule.UNTIL, "", dtstart.zone)) : Infinity;
+  // At most the 7 distinct weekdays, however long the BYDAY list is.
   const byDay = rule.BYDAY
-    ? rule.BYDAY.split(",")
-        .map((d) => DAY_CODES.indexOf(d.trim().slice(-2).toUpperCase()))
-        .filter((d) => d >= 0)
+    ? DAY_CODES.map((_, i) => i).filter((i) =>
+        rule.BYDAY!.split(",").some((d) => DAY_CODES.indexOf(d.trim().slice(-2).toUpperCase()) === i),
+      )
     : null;
   const w = dtstart.wall;
   const first = stampUtc(dtstart);
   const out: number[] = [];
   let n = 0;
+  let evals = 0;
 
-  /** Returns false once the series is exhausted. */
+  /** Returns false once the series is exhausted (or the work budget is spent). */
   const emit = (y: number, mo: number, d: number): boolean => {
+    if (++evals > MAX_EVALS) return false;
     const ms = wallToUtc({ y, mo, d, h: w.h, mi: w.mi, s: w.s }, dtstart.zone);
     if (ms < first) return true;
     if (ms > until || n >= count || ms > windowEnd) return false;
@@ -264,7 +277,15 @@ function expand(dtstart: Stamp, rule: Record<string, string>, windowStart: numbe
   // Calendar arithmetic on plain dates via UTC to avoid local-zone surprises.
   const date = (y: number, mo: number, d: number) => new Date(Date.UTC(y, mo - 1, d));
 
-  for (let i = 0; i < MAX_ITER; i++) {
+  // Without COUNT, occurrences before the window don't matter: jump close to it.
+  // (With COUNT every earlier occurrence must be counted, so step from the start.)
+  let from = 0;
+  if (!rule.COUNT && (freq === "DAILY" || freq === "WEEKLY")) {
+    const period = (freq === "DAILY" ? 1 : 7) * interval * 86400000;
+    from = Math.max(0, Math.floor((windowStart - first) / period) - 1);
+  }
+
+  for (let i = from; i < from + MAX_ITER; i++) {
     if (freq === "DAILY") {
       const t = date(w.y, w.mo, w.d + i * interval);
       if (!emit(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate())) break;

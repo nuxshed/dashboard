@@ -20,6 +20,31 @@ export interface Agenda {
   failed: number;
 }
 
+/** Personal calendars are tens of KB; refuse anything past this. */
+const MAX_FEED_BYTES = 2 * 1024 * 1024;
+
+/** Read a response body as text, aborting once it passes `limit` bytes. */
+export async function readLimited(res: Response, limit: number): Promise<string> {
+  const declared = Number(res.headers.get("content-length") || 0);
+  if (declared > limit) throw new Error("calendar too large");
+  if (!res.body) return "";
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > limit) {
+      await reader.cancel();
+      throw new Error("calendar too large");
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 const FALLBACK_COLORS = ["#5b8def", "#a3d65c", "#e9a23b", "#e8705f", "#b48cf2", "#4fc1c9"];
 
 /** ICS_URLS secret: one URL per line (or comma separated). webcal:// is accepted. */
@@ -42,7 +67,7 @@ export function getAgenda(rawUrls: string): Promise<Agenda> {
       urls.map(async (url) => {
         const res = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { accept: "text/calendar" } });
         if (!res.ok) throw new Error(`calendar responded ${res.status}`);
-        const text = await res.text();
+        const text = await readLimited(res, MAX_FEED_BYTES);
         if (!text.includes("BEGIN:VCALENDAR")) throw new Error("not an iCalendar file");
         return parseIcs(text, config.timezone, windowStart, windowEnd);
       }),
