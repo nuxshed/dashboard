@@ -120,9 +120,10 @@ button, input { font: inherit; color: inherit; background: none; border: 0; outl
 .svc.bad svg { color: var(--alert); }
 
 /* ---------- now playing: the cover is the play/pause button ---------- */
-.np { display: flex; flex-direction: column; justify-content: center; padding: 18px 18px 16px; }
-.np-stage { display: flex; align-items: center; justify-content: center; }
-.np-skip { width: 44px; height: 176px; color: var(--muted); transition: opacity 150ms ease-out; }
+.np { display: flex; flex-direction: column; justify-content: center; padding: 16px 16px 14px; }
+/* Skip buttons sit at the card edges so their icons land midway between cover and card edge. */
+.np-stage { display: flex; align-items: center; justify-content: space-between; }
+.np-skip { width: 30px; height: 176px; color: var(--muted); transition: opacity 150ms ease-out; }
 .np-skip:active { opacity: 0.4; }
 .np-skip svg { width: 20px; height: 20px; margin: 0 auto; }
 .np-art {
@@ -163,8 +164,7 @@ button, input { font: inherit; color: inherit; background: none; border: 0; outl
 .todo-list { flex: 1; min-height: 0; overflow: hidden; }
 .task-group { margin-top: 10px; padding-bottom: 2px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); }
 .task { display: flex; align-items: flex-start; padding: 8px 0; transition: opacity 250ms ease-out; }
-.task + .task { border-top: 1px solid #1c1c1c; }
-.task.sub { padding-top: 6px; padding-bottom: 6px; border-top: 0; }
+.task.sub { padding-top: 6px; padding-bottom: 6px; }
 .task.d1 { padding-left: 27px; }
 .task.d2 { padding-left: 54px; }
 .task.d3 { padding-left: 81px; }
@@ -183,7 +183,7 @@ button, input { font: inherit; color: inherit; background: none; border: 0; outl
 .task.done .task-box { background: var(--accent); border-color: var(--accent); }
 .task.done .task-title { text-decoration: line-through; }
 .empty { padding: 12px 0; color: var(--dim); font-size: 12px; }
-.todo-add { flex-shrink: 0; display: flex; align-items: center; height: 48px; margin: 0 -18px; padding: 0 18px; border-top: 1px solid var(--line); color: var(--dim); }
+.todo-add { flex-shrink: 0; display: flex; align-items: center; height: 48px; margin: 0 -18px; padding: 0 18px; color: var(--dim); }
 .todo-add svg { width: 15px; height: 15px; margin-right: 12px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .todo-add input { flex: 1; height: 48px; font-size: 14px; color: var(--text); -webkit-user-select: text; user-select: text; }
 .todo-add input::-webkit-input-placeholder { color: var(--dim); }
