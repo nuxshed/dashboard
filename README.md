@@ -9,7 +9,7 @@ Live at **https://dashboard.nuxsh.workers.dev** (open once as `/?k=<DASH_KEY>`).
 ## Layout
 
 ```
-worker/      Worker: router (index.ts), auth, cache, weather, snapshot
+worker/      Worker: router (index.ts), auth, cache, weather, todoist, spotify, snapshot
 client/      index.html, styles.css, app.ts + modules (vanilla TS → Safari 12)
 scripts/     build.mjs: bundles client into one inlined dist/index.html, enforces 30 KB gzip budget
 test/        Vitest unit tests for the Worker
@@ -32,10 +32,30 @@ Open `http://localhost:8787/?k=<DASH_KEY>`.
 | Route | Auth | Notes |
 | --- | --- | --- |
 | `GET /api/health` | none | `{ ok, version }`, used by the deploy smoke test |
-| `GET /api/snapshot` | key | Weather (Open-Meteo); later tasks, events. Cached 60 s |
-| `POST /api/log` | key | Client errors from the iPad → `npm run tail` / Workers Logs |
+| `GET /api/snapshot` | key | Weather (cached 10 min) + Todoist today/overdue (cached 15 s) + per-source status |
+| `GET /api/now` | key | Spotify playback state; `state` is `off` / `login` / `idle` / `ok` |
+| `POST /api/player/:action` | key | `play`, `pause`, `next`, `previous`, `like` / `unlike` (body `{ uri }`) |
+| `POST /api/tasks/:id/close` | key | Complete a task |
+| `POST /api/tasks` | key | Quick-add preset `{ preset: index }` from `worker/config.ts` |
+| `POST /api/log` | key | Client errors from the iPad → `npm run tail` |
+| `GET /auth/spotify/login?k=` | key | One-time Spotify OAuth; callback at `/auth/spotify/callback` |
 
-Auth is the `x-dash-key` header, or `?k=` for `<img src>` style requests.
+Auth is the `x-dash-key` header, or `?k=` where headers can't be set.
+
+## Integrations setup
+
+**Todoist:** Settings → Integrations → Developer → copy the API token, then
+`npx wrangler secret put TODOIST_TOKEN`.
+
+**Spotify:** create an app at developer.spotify.com (Web API). Redirect URIs:
+`https://dashboard.nuxsh.workers.dev/auth/spotify/callback` and
+`http://127.0.0.1:8787/auth/spotify/callback` (Spotify rejects `localhost`). Then
+`npx wrangler secret put SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`, and open
+`https://dashboard.nuxsh.workers.dev/auth/spotify/login?k=<DASH_KEY>` once on a laptop.
+Dev Mode apps need the owner on Premium (Feb 2026). Only player endpoints and
+`/me/library` are used, which stay open to Dev Mode.
+
+Quick-add presets, location and cache times live in `worker/config.ts`.
 
 ## Deploy
 

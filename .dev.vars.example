@@ -1,5 +1,6 @@
-# Copy to .dev.vars for `npm run dev`. Production uses `wrangler secret put <NAME>`.
+# Copy to .dev.vars for `npm run dev`. Production uses `npx wrangler secret put <NAME>`.
+# Leave a value empty to run without that integration.
 DASH_KEY=change-me-long-random-string
-# SPOTIFY_CLIENT_ID=
-# SPOTIFY_CLIENT_SECRET=
-# TODOIST_TOKEN=
+TODOIST_TOKEN=
+SPOTIFY_CLIENT_ID=
+SPOTIFY_CLIENT_SECRET=

@@ -1,32 +1,34 @@
+import { getTodo, type Todo } from "./todoist";
+import { getWeather, type Weather } from "./weather";
 import { cached } from "./cache";
 import { config } from "./config";
-import { getWeather, type Weather } from "./weather";
+
+export type SourceState = "ok" | "off" | "error";
 
 export interface Snapshot {
   generatedAt: string;
   weather: Weather | null;
-  /** Sources that failed this round; the client keeps its last good value for them. */
-  errors: string[];
+  todo: Todo | null;
+  /** Per-source health; the client keeps its last good value for anything not "ok". */
+  status: { weather: SourceState; todoist: SourceState };
 }
 
-export const SNAPSHOT_KEY = "snapshot-v1";
-
-export function getSnapshot(): Promise<Snapshot> {
-  return cached(SNAPSHOT_KEY, config.snapshotTtl, build);
-}
-
-async function build(): Promise<Snapshot> {
-  const [weather] = await Promise.allSettled([getWeather()]);
-  const errors: string[] = [];
+export async function getSnapshot(env: Env): Promise<Snapshot> {
+  const [weather, todo] = await Promise.allSettled([
+    cached("weather", config.ttl.weather, getWeather),
+    env.TODOIST_TOKEN ? getTodo(env.TODOIST_TOKEN) : Promise.resolve(null),
+  ]);
   const value = <T>(name: string, r: PromiseSettledResult<T>): T | null => {
     if (r.status === "fulfilled") return r.value;
-    errors.push(name);
     console.error(`snapshot: ${name} failed`, r.reason);
     return null;
   };
+  const state = (r: PromiseSettledResult<unknown>, configured = true): SourceState =>
+    !configured ? "off" : r.status === "fulfilled" ? "ok" : "error";
   return {
     generatedAt: new Date().toISOString(),
     weather: value("weather", weather),
-    errors,
+    todo: value("todoist", todo),
+    status: { weather: state(weather), todoist: state(todo, !!env.TODOIST_TOKEN) },
   };
 }

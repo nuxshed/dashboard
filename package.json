@@ -12,7 +12,7 @@
     "typecheck": "tsc -p worker && tsc -p client",
     "test": "vitest run",
     "check": "npm run typecheck && npm test && npm run build",
-    "types": "wrangler types worker/worker-configuration.d.ts",
+    "types": "wrangler types worker/worker-configuration.d.ts --env-file .dev.vars.example",
     "deploy": "npm run build && wrangler deploy",
     "tail": "wrangler tail"
   },

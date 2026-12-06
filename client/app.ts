@@ -1,18 +1,23 @@
 import { api, dashKey, sendLog } from "./api";
 import { startClock } from "./clock";
 import { installDebug, log, report } from "./debug";
-import { $, el, pad, text } from "./dom";
+import { $, pad, text } from "./dom";
+import { initMusic } from "./music";
 import { renderServices, type Service } from "./services";
-import type { Snapshot } from "./types";
+import { initTodo, renderTodo } from "./todo";
+import type { NowPlaying, Snapshot } from "./types";
 import { renderWeather } from "./weather";
 
-const SNAPSHOT_MS = 60000;
+const SNAPSHOT_MS = 30000;
 const RETRY_MS = 30000;
 const SHIFT_MS = 4 * 60000; // burn-in shift
 const RELOAD_MS = 6 * 3600000; // self-heal
 
 let snapshotTimer = 0;
 let lastOk = 0;
+let latency = 0;
+let snapshot: Snapshot | null = null;
+let music: { now: NowPlaying | null; error: boolean } = { now: null, error: false };
 
 function pollSnapshot(): void {
   clearTimeout(snapshotTimer);
@@ -20,8 +25,11 @@ function pollSnapshot(): void {
   api<Snapshot>("/api/snapshot").then(
     (s) => {
       lastOk = Date.now();
+      latency = lastOk - started;
+      snapshot = s;
       if (s.weather) renderWeather(s.weather); // otherwise keep the last good weather
-      renderServices(services(s, lastOk - started));
+      renderTodo(s.todo, s.status.todoist);
+      renderServices(services());
       updateStatus();
       snapshotTimer = window.setTimeout(pollSnapshot, SNAPSHOT_MS);
     },
@@ -33,12 +41,25 @@ function pollSnapshot(): void {
   );
 }
 
-function services(s: Snapshot | null, ms: number): Service[] {
+function services(): Service[] {
+  const s = snapshot;
+  const n = music.now;
+  const todo = s && s.todo;
+  const spotify: Service =
+    music.error ? { name: "Spotify", state: "bad", detail: "error" }
+    : !n ? { name: "Spotify", state: "off", detail: "" }
+    : n.state === "off" ? { name: "Spotify", state: "off", detail: "not set up" }
+    : n.state === "login" ? { name: "Spotify", state: "bad", detail: "needs login" }
+    : { name: "Spotify", state: "ok", detail: n.playing ? "playing" : "idle" };
   return [
-    { name: "Worker", state: s ? "ok" : "off", detail: s ? ms + "ms" : "" },
-    { name: "Weather", state: !s ? "off" : s.weather ? "ok" : "bad", detail: "open-meteo" },
-    { name: "Spotify", state: "off", detail: "not set up" },
-    { name: "Todoist", state: "off", detail: "not set up" },
+    { name: "Worker", state: s ? "ok" : "off", detail: s ? latency + "ms" : "" },
+    { name: "Weather", state: !s ? "off" : s.status.weather === "ok" ? "ok" : "bad", detail: "open-meteo" },
+    spotify,
+    {
+      name: "Todoist",
+      state: !s ? "off" : s.status.todoist === "ok" ? "ok" : s.status.todoist === "off" ? "off" : "bad",
+      detail: !s ? "" : s.status.todoist === "off" ? "not set up" : todo ? todo.tasks.length + " tasks" : "error",
+    },
   ];
 }
 
@@ -73,9 +94,13 @@ function start(): void {
   document.addEventListener("touchmove", (e) => e.preventDefault(), { passive: false });
 
   startClock();
-  renderServices(services(null, 0));
+  renderServices(services());
   $("np").className = "card np off";
-  $("todo-list").appendChild(el("div", "empty", "Todoist not connected"));
+  initTodo(pollSnapshot);
+  initMusic((now, error) => {
+    music = { now, error };
+    renderServices(services());
+  });
   updateStatus();
   pollSnapshot();
 
