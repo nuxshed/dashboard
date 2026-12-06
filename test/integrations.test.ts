@@ -29,6 +29,7 @@ describe("todoist mapping", () => {
     content: "task " + id,
     priority,
     project_id: "p1",
+    parent_id: null as string | null,
     child_order: Number(id),
     due: due ? { date: due, datetime: datetime ?? null, is_recurring: false } : null,
   });
@@ -50,7 +51,7 @@ describe("todoist mapping", () => {
     expect(out[0]).toMatchObject({ time: "09:30", group: "today", date: null, overdue: false });
     expect(out[2]).toMatchObject({ overdue: true, group: "today", date: "Dec 4" });
     expect(out[4]).toMatchObject({ group: "inbox", date: null });
-    expect(out[5]).toMatchObject({ group: "inbox", date: "Dec 9" });
+    expect(out[5]).toMatchObject({ group: "inbox", date: "Dec 9", parentId: null, order: 6 });
   });
 
   it("computes local midnight in UTC for IST", () => {

@@ -20,6 +20,10 @@ export interface Task {
   date: string | null;
   project: string;
   recurring: boolean;
+  /** Parent task id for subtasks (null for top-level tasks). */
+  parentId: string | null;
+  /** Position among siblings in Todoist. */
+  order: number;
 }
 
 export interface Todo {
@@ -32,6 +36,7 @@ interface ApiTask {
   content: string;
   priority: number;
   project_id: string;
+  parent_id?: string | null;
   child_order: number;
   due: { date: string; datetime?: string | null; is_recurring?: boolean } | null;
 }
@@ -123,6 +128,8 @@ export function toTasks(raw: ApiTask[], projects: Record<string, string>, today:
           date: day && day !== today ? MONTHS[Number(day.slice(5, 7)) - 1] + " " + Number(day.slice(8, 10)) : null,
           project: projects[t.project_id] ?? "",
           recurring: !!t.due?.is_recurring,
+          parentId: t.parent_id ?? null,
+          order: t.child_order,
         },
       };
     })

@@ -10,6 +10,8 @@ import type { Task, Todo } from "./types";
  */
 const hidden: Record<string, number> = {};
 let current: Todo | null = null;
+/** Parent id -> visible children, rebuilt on each render; used to hide a subtree on complete. */
+let children: Record<string, Task[]> = {};
 let lastState = "off";
 let onChange: () => void = () => {};
 
@@ -75,19 +77,36 @@ export function renderTodo(todo: Todo | null, state: string): void {
     list.appendChild(el("div", "empty", done ? "All done" : "Nothing to do"));
     return;
   }
-  let group = "";
+  // Subtasks render under their parent (in Todoist order), indented. A subtask whose
+  // parent isn't in the list (e.g. due today, parent isn't) stands on its own.
+  const byId: Record<string, Task> = {};
+  for (const t of tasks) byId[t.id] = t;
+  children = {};
+  const roots: Task[] = [];
   for (const t of tasks) {
+    if (t.parentId && byId[t.parentId]) (children[t.parentId] = children[t.parentId] || []).push(t);
+    else roots.push(t);
+  }
+  for (const id in children) children[id]!.sort((a, b) => a.order - b.order);
+
+  let group = "";
+  const add = (t: Task, depth: number) => {
+    list.appendChild(row(t, depth));
+    const kids = children[t.id];
+    if (kids) for (const k of kids) add(k, Math.min(depth + 1, 3));
+  };
+  for (const t of roots) {
     if (t.group !== group) {
       group = t.group;
       list.appendChild(el("div", "task-group", group === "today" ? "Today" : "Inbox"));
     }
-    list.appendChild(row(t));
+    add(t, 0);
   }
 }
 
-function row(t: Task): HTMLElement {
+function row(t: Task, depth: number): HTMLElement {
   const prio = t.priority >= 2 ? " p" + (5 - t.priority) : "";
-  const r = el("div", "task" + prio);
+  const r = el("div", "task" + prio + (depth ? " sub d" + depth : ""));
   r.setAttribute("data-id", t.id);
   r.appendChild(el("span", "task-box"));
   const main = el("div", "task-main");
@@ -105,8 +124,18 @@ function row(t: Task): HTMLElement {
 function complete(r: HTMLElement): void {
   const id = r.getAttribute("data-id")!;
   if (hidden[id]) return;
-  hidden[id] = Date.now();
-  r.className += " done";
+  // Closing a parent closes its subtasks in Todoist, so take the whole subtree out.
+  const subtree = [id];
+  for (let i = 0; i < subtree.length; i++) {
+    const kids = children[subtree[i]!];
+    if (kids) for (const k of kids) subtree.push(k.id);
+  }
+  const at = Date.now();
+  for (const sid of subtree) {
+    hidden[sid] = at;
+    const node = $("todo-list").querySelector('[data-id="' + sid + '"]') as HTMLElement | null;
+    if (node) node.className += " done";
+  }
   const leave = setTimeout(() => current && renderTodo(null, lastState), 700);
 
   api("/api/tasks/" + encodeURIComponent(id) + "/close", { method: "POST" }).then(
@@ -114,7 +143,7 @@ function complete(r: HTMLElement): void {
     (err: Error) => {
       log("close task: " + err.message);
       clearTimeout(leave);
-      delete hidden[id];
+      for (const sid of subtree) delete hidden[sid];
       $("todo-list").removeAttribute("data-k");
       renderTodo(null, lastState);
     },

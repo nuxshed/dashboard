@@ -22,6 +22,8 @@ export interface Task {
   date: string | null;
   project: string;
   recurring: boolean;
+  parentId: string | null;
+  order: number;
 }
 
 export interface Todo {
