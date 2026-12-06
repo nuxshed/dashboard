@@ -2,7 +2,9 @@ import { config } from "./config";
 import { fetchJson } from "./http";
 
 export interface Weather {
+  location: string;
   temp: number;
+  feelsLike: number;
   code: number;
   condition: string;
   isDay: boolean;
@@ -10,12 +12,12 @@ export interface Weather {
   low: number;
   sunrise: string;
   sunset: string;
-  /** Next 8 hours, local time "HH:MM". */
+  /** Current hour plus the next 11, local time "HH:MM". */
   hourly: { time: string; temp: number; code: number }[];
 }
 
 interface OpenMeteo {
-  current: { time: string; temperature_2m: number; weather_code: number; is_day: number };
+  current: { time: string; temperature_2m: number; apparent_temperature: number; weather_code: number; is_day: number };
   hourly: { time: string[]; temperature_2m: number[]; weather_code: number[] };
   daily: { temperature_2m_max: number[]; temperature_2m_min: number[]; sunrise: string[]; sunset: string[] };
 }
@@ -25,7 +27,7 @@ export async function getWeather(): Promise<Weather> {
   const url =
     "https://api.open-meteo.com/v1/forecast" +
     `?latitude=${lat}&longitude=${lon}&timezone=${encodeURIComponent(config.timezone)}` +
-    "&current=temperature_2m,weather_code,is_day" +
+    "&current=temperature_2m,apparent_temperature,weather_code,is_day" +
     "&hourly=temperature_2m,weather_code" +
     "&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset" +
     "&forecast_days=2";
@@ -35,13 +37,16 @@ export async function getWeather(): Promise<Weather> {
 export function toWeather(d: OpenMeteo): Weather {
   const hourly: Weather["hourly"] = [];
   // Open-Meteo times are local ISO strings ("2026-12-05T14:00"), so they sort lexically.
-  for (let i = 0; i < d.hourly.time.length && hourly.length < 8; i++) {
+  const thisHour = d.current.time.slice(0, 13);
+  for (let i = 0; i < d.hourly.time.length && hourly.length < 12; i++) {
     const t = d.hourly.time[i]!;
-    if (t <= d.current.time) continue;
+    if (t.slice(0, 13) < thisHour) continue;
     hourly.push({ time: t.slice(11, 16), temp: round(d.hourly.temperature_2m[i]!), code: d.hourly.weather_code[i]! });
   }
   return {
+    location: config.location.name,
     temp: round(d.current.temperature_2m),
+    feelsLike: round(d.current.apparent_temperature),
     code: d.current.weather_code,
     condition: describe(d.current.weather_code),
     isDay: d.current.is_day === 1,

@@ -6,29 +6,77 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Desk">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#111111">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>Desk</title>
 <!-- styles -->
 </head>
 <body>
-<main id="shift">
-  <div id="track">
-    <section class="page" id="p-clock">
-      <div class="clock-time" id="time">--:--</div>
-      <div class="clock-date" id="date"></div>
-      <div class="weather" id="weather">
-        <span class="w-temp" id="w-temp">--°</span>
-        <span class="w-meta"><span id="w-cond"></span><span class="tertiary" id="w-range"></span></span>
-      </div>
-      <div class="hourly" id="hourly"></div>
-    </section>
-    <section class="page placeholder" id="p-music"><span class="label">Now Playing</span></section>
-    <section class="page placeholder" id="p-today"><span class="label">Today</span></section>
+<main id="app">
+  <header class="bar">
+    <span class="logo"><i></i><i></i><i></i></span>
+    <span class="tab">desk</span>
+    <span class="bar-right"><span id="updated">connecting…</span><i class="led" id="led"></i></span>
+  </header>
+
+  <div class="grid">
+    <div class="col">
+      <section class="widget">
+        <h2>Clock</h2>
+        <div class="card clock">
+          <div class="clock-time" id="time">--:--</div>
+          <div class="row muted"><span id="date"></span><span id="weekday"></span></div>
+        </div>
+      </section>
+      <section class="widget grow">
+        <h2>Calendar</h2>
+        <div class="card grow cal-card">
+          <div class="row cal-head"><span id="cal-month"></span><span class="muted" id="cal-week"></span></div>
+          <div class="cal-dow"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+          <div class="cal" id="cal"></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="widget">
+        <h2>Now playing</h2>
+        <div class="card np">
+          <div class="np-art"></div>
+          <div class="np-body">
+            <div class="np-title accent">Nothing playing</div>
+            <div class="muted">Spotify not connected</div>
+            <div class="np-progress"><i></i></div>
+            <div class="row dim"><span>0:00</span><span>0:00</span></div>
+          </div>
+        </div>
+      </section>
+      <section class="widget grow">
+        <h2>To-do</h2>
+        <div class="card grow">
+          <div class="empty dim">Todoist not connected</div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="widget">
+        <h2>Weather</h2>
+        <div class="card weather">
+          <div class="w-cond" id="w-cond">—</div>
+          <div class="muted" id="w-feels">&nbsp;</div>
+          <div class="chart" id="chart"></div>
+          <div class="row dim chart-axis" id="chart-axis"></div>
+          <div class="dim w-loc"><span id="w-loc">—</span></div>
+        </div>
+      </section>
+      <section class="widget grow">
+        <h2>Services</h2>
+        <div class="card grow" id="services"></div>
+      </section>
+    </div>
   </div>
-  <nav class="dots" id="dots"></nav>
 </main>
-<div class="stale" id="stale" hidden></div>
 <pre class="debug" id="debug" hidden></pre>
 <!-- script -->
 </body>

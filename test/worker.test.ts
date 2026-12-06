@@ -65,7 +65,7 @@ describe("weather", () => {
   it("maps Open-Meteo to the snapshot shape", () => {
     const hours = Array.from({ length: 24 }, (_, i) => `2026-12-05T${String(i).padStart(2, "0")}:00`);
     const w = toWeather({
-      current: { time: "2026-12-05T14:15", temperature_2m: 27.6, weather_code: 2, is_day: 1 },
+      current: { time: "2026-12-05T14:15", temperature_2m: 27.6, apparent_temperature: 30.2, weather_code: 2, is_day: 1 },
       hourly: { time: hours, temperature_2m: hours.map((_, i) => 20 + i / 2), weather_code: hours.map(() => 0) },
       daily: {
         temperature_2m_max: [29.4],
@@ -74,9 +74,9 @@ describe("weather", () => {
         sunset: ["2026-12-05T17:41"],
       },
     });
-    expect(w).toMatchObject({ temp: 28, condition: "Partly cloudy", high: 29, low: 17, sunrise: "06:31", isDay: true });
-    expect(w.hourly).toHaveLength(8);
-    expect(w.hourly[0]).toEqual({ time: "15:00", temp: 28, code: 0 });
+    expect(w).toMatchObject({ location: "Hyderabad", temp: 28, feelsLike: 30, condition: "Partly cloudy", high: 29, low: 17, sunrise: "06:31", isDay: true });
+    expect(w.hourly).toHaveLength(10); // 14:00 through 23:00
+    expect(w.hourly[0]).toEqual({ time: "14:00", temp: 27, code: 0 });
   });
 
   it("describes WMO codes", () => {
