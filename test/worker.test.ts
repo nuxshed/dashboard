@@ -78,8 +78,8 @@ describe("weather", () => {
       },
     });
     expect(w).toMatchObject({ location: "Hyderabad, India", temp: 28, feelsLike: 30, condition: "Partly Cloudy", sunrise: "06:31", isDay: true });
-    expect(w.today).toHaveLength(24);
-    expect(w.today[14]).toBe(27);
+    expect(w.hourly).toHaveLength(6);
+    expect(w.hourly[0]).toEqual({ time: "14:00", temp: 27 });
     expect(w.daily).toHaveLength(6);
     expect(w.daily[1]).toEqual({ date: "2026-12-06", high: 29, low: 17, code: 61, condition: "Rain" });
   });

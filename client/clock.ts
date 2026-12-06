@@ -5,10 +5,10 @@ let calendarDay = "";
 /** One timer, aligned to the minute boundary. */
 export function startClock(): void {
   const d = new Date();
-  text($("time"), pad(d.getHours()) + ":" + pad(d.getMinutes()));
-  text($("date"), d.getDate() + " " + MONTHS[d.getMonth()]);
-  text($("year"), String(d.getFullYear()));
+  text($("hh"), pad(d.getHours()));
+  text($("mm"), pad(d.getMinutes()));
   text($("weekday"), DAYS[d.getDay()]!);
+  text($("date"), d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear());
 
   const day = d.toDateString();
   if (day !== calendarDay) {

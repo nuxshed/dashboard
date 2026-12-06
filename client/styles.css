@@ -49,13 +49,13 @@ button { font: inherit; color: inherit; background: none; border: 0; outline: 0;
 .muted { color: var(--muted); }
 
 /* ---------- top bar ---------- */
-.bar { height: 52px; flex-shrink: 0; display: flex; align-items: center; margin-bottom: 18px; border-bottom: 1px solid var(--line); }
+.bar { height: 48px; flex-shrink: 0; display: flex; align-items: center; margin-bottom: 10px; }
 .logo { width: 16px; height: 16px; position: relative; }
 .logo i { position: absolute; background: #3a3a3a; }
 .logo i:nth-child(1) { left: 0; top: 0; width: 7px; height: 16px; }
 .logo i:nth-child(2) { left: 9px; top: 7px; width: 7px; height: 9px; }
 .logo i:nth-child(3) { left: 9px; top: 0; width: 7px; height: 5px; background: var(--accent); }
-.tab { margin-left: 22px; height: 52px; line-height: 52px; margin-bottom: -1px; border-bottom: 2px solid var(--accent); }
+.tab { margin-left: 14px; color: var(--muted); }
 .bar-right { margin-left: auto; display: flex; align-items: center; font-size: 11px; color: var(--dim); }
 .leds { margin-left: 12px; }
 .leds i { display: inline-block; width: 6px; height: 6px; margin-left: 3px; background: var(--faint); }
@@ -88,19 +88,39 @@ button { font: inherit; color: inherit; background: none; border: 0; outline: 0;
 .cal-head .dim { font-size: 12px; }
 .cal-dow, .cal { display: flex; flex-wrap: wrap; text-align: center; }
 .cal-dow span { width: 14.2857%; font-size: 10px; color: var(--dim); line-height: 22px; }
-.cal span { width: 14.2857%; height: 29px; line-height: 25px; padding: 2px; font-size: 12px; color: #b4b4b4; }
+.cal span { width: 14.2857%; height: 27px; line-height: 23px; padding: 2px; font-size: 12px; color: #b4b4b4; }
 .cal span b { display: block; font-weight: 400; border-radius: 4px; }
 .cal .o { color: var(--faint); }
 .cal .t b { background: #2c2c2c; color: #fff; }
 
 /* ---------- clock ---------- */
-.clock-row { display: flex; justify-content: space-between; align-items: baseline; }
-.clock-row + .clock-row { margin-top: 2px; font-size: 12px; }
-.clock-date { font-size: 17px; }
-.clock-time { font-size: 30px; line-height: 36px; letter-spacing: -0.02em; }
+/* Display numerals use the system font (SF on iOS) at a light weight; everything else stays mono. */
+.bigclock { padding: 22px 22px 18px; }
+.bc-time {
+  font-family: -apple-system, "Helvetica Neue", "Inter", sans-serif;
+  font-weight: 200;
+  font-size: 128px;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  text-align: center;
+  color: #f2f2f2;
+}
+.bc-colon { color: var(--accent); margin: 0 0.02em; position: relative; top: -0.07em; }
+.bc-date {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+}
+.bc-date span + span { color: var(--dim); }
 
 /* ---------- services ---------- */
-.svc { display: flex; align-items: center; height: 30px; }
+.svc { display: flex; align-items: center; height: 28px; }
 .svc span { flex: 1; }
 .svc em { font-style: normal; font-size: 11px; color: var(--dim); margin-right: 10px; }
 .svc svg { width: 15px; height: 15px; color: var(--faint); }
@@ -108,28 +128,29 @@ button { font: inherit; color: inherit; background: none; border: 0; outline: 0;
 .svc.bad svg { color: var(--alert); }
 
 /* ---------- now playing ---------- */
-.np { display: flex; }
-.np-art { position: relative; width: 132px; height: 132px; flex-shrink: 0; margin-right: 18px; border-radius: 6px; background: var(--raised); overflow: hidden; }
+.np { position: relative; display: flex; flex-direction: column; justify-content: space-between; text-align: center; }
+.np-top { display: flex; flex-direction: column; align-items: center; }
+.np-art { position: relative; width: 148px; height: 148px; margin-bottom: 14px; border-radius: 6px; background: var(--raised); overflow: hidden; }
 .np-art img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transition: opacity 400ms ease-out; }
-.np-ph { position: absolute; top: 50%; left: 50%; width: 34px; height: 34px; margin: -17px 0 0 -17px; fill: none; stroke: var(--faint); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.np-body { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
-.np-like { position: absolute; top: -10px; right: -12px; width: 44px; height: 44px; color: var(--dim); }
+.np-ph { position: absolute; top: 50%; left: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; fill: none; stroke: var(--faint); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.np-meta { width: 100%; padding: 0 8px; }
+.np-title, .np-artist { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.np-title { font-size: 15px; color: var(--accent); }
+.np-artist { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.np-like { position: absolute; top: 4px; right: 4px; width: 48px; height: 48px; color: var(--dim); }
 .np-like svg { width: 18px; height: 18px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 1.8; }
 .np-like.on { color: var(--accent); }
 .np-like.on svg { fill: currentColor; }
 .np.off .np-like, .np-like.unknown { display: none; }
-.np-title, .np-artist { padding-right: 30px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.np-title { font-size: 16px; color: var(--accent); }
-.np-artist { font-size: 12px; color: var(--muted); margin-top: 1px; }
-.np-progress { height: 3px; margin: 14px 0 6px; border-radius: 2px; background: var(--raised); overflow: hidden; }
+.np-progress { height: 3px; margin: 0 0 6px; border-radius: 2px; background: var(--raised); overflow: hidden; }
 .np-progress i { display: block; height: 100%; width: 100%; border-radius: 2px; background: var(--accent); -webkit-transform-origin: 0 0; transform-origin: 0 0; -webkit-transform: scaleX(0); transform: scaleX(0); -webkit-transition: -webkit-transform 1s linear; transition: transform 1s linear; }
-.np-times { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); }
-.np-controls { display: flex; align-items: center; justify-content: center; margin-top: 6px; }
-.np-controls button { width: 56px; height: 44px; color: var(--muted); transition: opacity 150ms ease-out; }
+.np-times { display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); text-align: left; }
+.np-controls { display: flex; align-items: center; justify-content: center; margin: 4px 0 -8px; }
+.np-controls button { width: 64px; height: 48px; color: var(--muted); transition: opacity 150ms ease-out; }
 .np-controls button:active { opacity: 0.5; }
 .np-controls svg { width: 20px; height: 20px; margin: 0 auto; }
 .np-controls .np-play { color: var(--text); }
-.np-controls .np-play svg { width: 26px; height: 26px; }
+.np-controls .np-play svg { width: 28px; height: 28px; }
 .np .i-pause, .np.playing .i-play { display: none; }
 .np.playing .i-pause { display: block; }
 .np.off .np-controls { opacity: 0.3; }
@@ -157,23 +178,20 @@ button { font: inherit; color: inherit; background: none; border: 0; outline: 0;
 .task:active .task-box { border-color: var(--accent); }
 
 /* ---------- weather ---------- */
-.weather { text-align: center; padding-bottom: 14px; }
-.w-cond { font-size: 16px; }
-.w-feels { font-size: 12px; margin-top: 1px; }
-.chart { position: relative; height: 112px; margin: 12px -6px 0; }
-.chart-day { position: absolute; top: 0; bottom: 20px; border-radius: 6px; background: -webkit-linear-gradient(top, #232323, rgba(35, 35, 35, 0)); background: linear-gradient(#232323, rgba(35, 35, 35, 0)); }
-.chart-bars { position: absolute; top: 0; left: 0; right: 0; bottom: 20px; display: flex; align-items: flex-end; }
-.chart-bars span { position: relative; flex: 1; height: 100%; }
-.chart-bars i { position: absolute; bottom: 0; left: 50%; width: 4px; margin-left: -2px; border-radius: 1px; background: var(--faint); }
-.chart-bars .d i { background: #5c5c5c; }
-.chart-bars .now i { background: var(--text); }
-.chart-bars b { position: absolute; left: -10px; right: -10px; font-weight: 400; font-size: 11px; color: var(--text); }
-.chart-axis span { position: absolute; bottom: 0; width: 40px; margin-left: -20px; font-size: 10px; line-height: 14px; color: var(--dim); }
-.w-loc { display: flex; justify-content: center; align-items: center; margin-top: 10px; font-size: 11px; }
-.w-loc svg { width: 13px; height: 13px; margin-right: 5px; fill: none; stroke: currentColor; stroke-width: 2; }
+.weather { padding-bottom: 14px; }
+.w-now { display: flex; align-items: center; }
+.w-temp { font-family: -apple-system, "Helvetica Neue", "Inter", sans-serif; font-weight: 200; font-size: 52px; line-height: 1; letter-spacing: -0.03em; margin-right: 16px; color: #f2f2f2; }
+.w-text { display: flex; flex-direction: column; min-width: 0; font-size: 14px; }
+.w-text .dim { font-size: 11px; margin-top: 2px; }
+.w-hours { display: flex; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); text-align: center; }
+.w-hours span { flex: 1; font-size: 10px; color: var(--dim); }
+.w-hours b { display: block; margin-top: 3px; font-weight: 400; font-size: 13px; color: var(--text); }
+.w-hours span:first-child b { color: var(--accent); }
+.w-loc { display: flex; align-items: center; margin-top: 12px; font-size: 11px; }
+.w-loc svg { width: 12px; height: 12px; margin-right: 5px; fill: none; stroke: currentColor; stroke-width: 2; }
 
 /* ---------- forecast ---------- */
-.fc { display: flex; align-items: center; height: 32px; font-size: 13px; }
+.fc { display: flex; align-items: center; height: 29px; font-size: 13px; }
 .fc-day { width: 48px; color: var(--muted); }
 .fc:first-child .fc-day { color: var(--text); }
 .fc-lo, .fc-hi { width: 34px; }
@@ -182,7 +200,6 @@ button { font: inherit; color: inherit; background: none; border: 0; outline: 0;
 .fc-range { position: relative; flex: 1; height: 4px; margin: 0 4px 0 12px; border-radius: 2px; background: var(--raised); }
 .fc-range i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: -webkit-linear-gradient(left, #6aa6d8, var(--accent)); background: linear-gradient(90deg, #6aa6d8, var(--accent)); }
 
-.fc-sun { display: flex; justify-content: space-between; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 11px; color: var(--dim); }
 
 /* ---------- debug overlay (3-finger tap) ---------- */
 .debug { position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 24px; overflow: auto; background: rgba(0, 0, 0, 0.94); color: var(--accent); font: 12px/1.4 Menlo, monospace; white-space: pre-wrap; z-index: 10; }

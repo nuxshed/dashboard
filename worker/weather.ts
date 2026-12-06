@@ -11,8 +11,8 @@ export interface Weather {
   /** Local "HH:MM". */
   sunrise: string;
   sunset: string;
-  /** Today's 24 hourly temperatures, index = local hour. */
-  today: number[];
+  /** The current hour and the next five, local "HH:MM". */
+  hourly: { time: string; temp: number }[];
   /** Today plus the next 5 days. */
   daily: { date: string; high: number; low: number; code: number; condition: string }[];
 }
@@ -43,8 +43,13 @@ export async function getWeather(): Promise<Weather> {
 }
 
 export function toWeather(d: OpenMeteo): Weather {
-  // With a timezone set, Open-Meteo's hourly series starts at local midnight today.
-  const today = d.hourly.temperature_2m.slice(0, 24).map(Math.round);
+  // Local ISO times ("2026-12-05T14:00") sort lexically; start from the current hour.
+  const thisHour = d.current.time.slice(0, 13);
+  const hourly: Weather["hourly"] = [];
+  for (let i = 0; i < d.hourly.time.length && hourly.length < 6; i++) {
+    const t = d.hourly.time[i]!;
+    if (t.slice(0, 13) >= thisHour) hourly.push({ time: t.slice(11, 16), temp: Math.round(d.hourly.temperature_2m[i]!) });
+  }
   const daily = d.daily.time.map((date, i) => ({
     date,
     high: Math.round(d.daily.temperature_2m_max[i]!),
@@ -61,7 +66,7 @@ export function toWeather(d: OpenMeteo): Weather {
     isDay: d.current.is_day === 1,
     sunrise: d.daily.sunrise[0]!.slice(11, 16),
     sunset: d.daily.sunset[0]!.slice(11, 16),
-    today,
+    hourly,
     daily,
   };
 }

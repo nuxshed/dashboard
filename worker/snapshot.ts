@@ -15,7 +15,8 @@ export interface Snapshot {
 
 export async function getSnapshot(env: Env): Promise<Snapshot> {
   const [weather, todo] = await Promise.allSettled([
-    cached("weather", config.ttl.weather, getWeather),
+    // Bump the key whenever the Weather shape changes, so stale cached shapes never reach clients.
+    cached("weather-v3", config.ttl.weather, getWeather),
     env.TODOIST_TOKEN ? getTodo(env.TODOIST_TOKEN) : Promise.resolve(null),
   ]);
   const value = <T>(name: string, r: PromiseSettledResult<T>): T | null => {

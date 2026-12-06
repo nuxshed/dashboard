@@ -27,9 +27,10 @@ function pollSnapshot(): void {
       lastOk = Date.now();
       latency = lastOk - started;
       snapshot = s;
-      if (s.weather) renderWeather(s.weather); // otherwise keep the last good weather
-      renderTodo(s.todo, s.status.todoist);
-      renderServices(services());
+      // Each widget renders independently: one bad payload must not blank the others.
+      if (s.weather) safely("weather", () => renderWeather(s.weather!)); // else keep last good weather
+      safely("todo", () => renderTodo(s.todo, s.status.todoist));
+      safely("services", () => renderServices(services()));
       updateStatus();
       snapshotTimer = window.setTimeout(pollSnapshot, SNAPSHOT_MS);
     },
@@ -39,6 +40,14 @@ function pollSnapshot(): void {
       snapshotTimer = window.setTimeout(pollSnapshot, RETRY_MS);
     },
   );
+}
+
+function safely(name: string, fn: () => void): void {
+  try {
+    fn();
+  } catch (e) {
+    report(name + ": " + (e as Error).message);
+  }
 }
 
 function services(): Service[] {
@@ -95,7 +104,7 @@ function start(): void {
 
   startClock();
   renderServices(services());
-  $("np").className = "card np off";
+  $("np").className = "card grow np off";
   initTodo(pollSnapshot);
   initMusic((now, error) => {
     music = { now, error };

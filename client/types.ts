@@ -8,7 +8,7 @@ export interface Weather {
   isDay: boolean;
   sunrise: string;
   sunset: string;
-  today: number[];
+  hourly: { time: string; temp: number }[];
   daily: { date: string; high: number; low: number; code: number; condition: string }[];
 }
 

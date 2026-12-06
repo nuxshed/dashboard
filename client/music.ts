@@ -6,6 +6,7 @@ import type { NowPlaying } from "./types";
 const PLAYING_MS = 3000;
 const IDLE_MS = 15000;
 const ERROR_MS = 30000;
+const CARD = "card grow np";
 
 let now: NowPlaying | null = null;
 let receivedAt = 0;
@@ -59,7 +60,7 @@ function render(n: NowPlaying): void {
   const card = $("np");
   const t = n.track;
 
-  card.className = "card np" + (n.playing ? " playing" : "") + (n.state === "ok" ? "" : " off");
+  card.className = CARD + (n.playing ? " playing" : "") + (n.state === "ok" ? "" : " off");
   text($("np-device"), n.device ? n.device.name : "");
 
   if (!t) {
@@ -141,7 +142,7 @@ function act(action: string): void {
     now.progressMs = Math.min(now.progressMs + (now.playing ? Date.now() - receivedAt : 0), now.track.durationMs);
     receivedAt = Date.now();
     now.playing = !now.playing;
-    $("np").className = "card np" + (now.playing ? " playing" : "");
+    $("np").className = CARD + (now.playing ? " playing" : "");
     if (now.playing) startTicker();
     else stopTicker();
   } else if (action === "like") {
