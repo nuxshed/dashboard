@@ -44,6 +44,9 @@ html, body {
 .dim { color: var(--dim); }
 .row { display: flex; justify-content: space-between; align-items: baseline; }
 
+/* iOS status bar (20px) overlays the page in home-screen mode. */
+.standalone #app { padding-top: 20px; }
+
 /* Top bar */
 .bar {
   height: 56px;

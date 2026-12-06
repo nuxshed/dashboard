@@ -185,6 +185,12 @@ function burnInShift(): void {
 
 function start(): void {
   installDebug(sendLog);
+
+  // Home-screen mode with a black-translucent status bar draws the page underneath
+  // iOS's clock/wifi/battery strip. It can't be hidden, so leave room for it.
+  if ((navigator as Navigator & { standalone?: boolean }).standalone) {
+    document.documentElement.className += " standalone";
+  }
   log("boot, key " + (dashKey ? "present" : "MISSING"));
 
   // A fixed, single-screen dashboard: block iOS rubber-band scrolling entirely.
