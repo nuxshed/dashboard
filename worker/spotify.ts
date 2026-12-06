@@ -128,21 +128,30 @@ async function spotify(env: SpotifyEnv, path: string, init: RequestInit = {}): P
 
 // ---------- now playing ----------
 
+export interface Track {
+  id: string;
+  uri: string;
+  title: string;
+  artist: string;
+  album: string;
+  art: string | null;
+  durationMs: number;
+}
+
 export interface NowPlaying {
   state: "off" | "login" | "idle" | "ok";
   playing: boolean;
+  /**
+   * false when Spotify has dropped the session (it does this a while after a pause) and
+   * this is the remembered last track. Play still works: control() wakes a device.
+   */
+  active: boolean;
   progressMs: number;
   /** Server time of the reading, so the client can interpolate progress. */
   at: number;
-  track: {
-    id: string;
-    uri: string;
-    title: string;
-    artist: string;
-    album: string;
-    art: string | null;
-    durationMs: number;
-  } | null;
+  track: Track | null;
+  /** First item in the queue, so the client can skip optimistically and preload art. */
+  next: Track | null;
   device: { name: string; type: string } | null;
 }
 
@@ -150,54 +159,183 @@ interface ApiImage {
   url: string;
   width: number | null;
 }
+interface ApiItem {
+  id: string | null;
+  uri: string;
+  name: string;
+  duration_ms: number;
+  type?: "track" | "episode";
+  artists?: { name: string }[];
+  album?: { name: string; images: ApiImage[] };
+  images?: ApiImage[];
+  show?: { name: string; images?: ApiImage[] };
+}
+interface ApiDevice {
+  id?: string | null;
+  name: string;
+  type: string;
+  is_restricted?: boolean;
+}
 interface ApiPlayer {
   is_playing: boolean;
   progress_ms: number | null;
-  device?: { name: string; type: string } | null;
-  item: {
-    id: string;
-    uri: string;
-    name: string;
-    duration_ms: number;
-    artists?: { name: string }[];
-    album?: { name: string; images: ApiImage[] };
-  } | null;
+  device?: ApiDevice | null;
+  context?: { uri: string } | null;
+  item: ApiItem | null;
+}
+
+/** What to show, and how to resume, once Spotify forgets the session. */
+interface Last {
+  track: Track;
+  progressMs: number;
+  context: string | null;
+  device: { id: string | null; name: string; type: string } | null;
+  at: number;
+}
+
+const LAST_KEY = "spotify:last";
+const QUEUE_TTL = 20000;
+let last: Last | null = null;
+let stored: Last | null = null;
+let storedAt = 0;
+let queue: { forId: string; at: number; next: Track | null } | null = null;
+
+/** Test hook: forget per-isolate state. */
+export function resetSpotifyMemory(): void {
+  last = stored = queue = null;
+  storedAt = 0;
+  memoryAccess = null;
 }
 
 export async function getNowPlaying(env: SpotifyEnv): Promise<NowPlaying> {
-  const empty = (state: NowPlaying["state"]): NowPlaying => ({ state, playing: false, progressMs: 0, at: Date.now(), track: null, device: null });
   if (!isConfigured(env)) return empty("off");
   if (!(await accessToken(env))) return empty("login");
 
-  const res = await spotify(env, "/me/player?additional_types=track");
-  if (res.status === 204) return empty("idle");
-  const p = await res.json<ApiPlayer>();
-  return toNowPlaying(p);
+  const res = await spotify(env, "/me/player?additional_types=track,episode");
+  const p = res.status === 204 ? null : await res.json<ApiPlayer>();
+  if (!p || !p.item) return inactive(env);
+
+  const n = toNowPlaying(p);
+  last = {
+    track: n.track!,
+    progressMs: n.progressMs,
+    context: p.context ? p.context.uri : null,
+    device: p.device ? { id: p.device.id ?? null, name: p.device.name, type: p.device.type } : null,
+    at: n.at,
+  };
+  // Save on pause, not per poll: KV allows 1,000 writes a day.
+  if (!n.playing) await persist(env, last);
+  n.next = await upNext(env, n.track!.id);
+  return n;
 }
 
-export function toNowPlaying(p: ApiPlayer): NowPlaying {
-  const item = p.item;
+const empty = (state: NowPlaying["state"]): NowPlaying => ({
+  state,
+  playing: false,
+  active: false,
+  progressMs: 0,
+  at: Date.now(),
+  track: null,
+  next: null,
+  device: null,
+});
+
+/** No active session: show the newest remembered track as paused. */
+async function inactive(env: SpotifyEnv): Promise<NowPlaying> {
+  const l = await remembered(env);
+  if (!l) return empty("idle");
   return {
-    state: item ? "ok" : "idle",
-    playing: p.is_playing && !!item,
-    progressMs: p.progress_ms ?? 0,
+    state: "ok",
+    playing: false,
+    active: false,
+    progressMs: l.progressMs,
     at: Date.now(),
-    device: p.device ? { name: p.device.name, type: p.device.type } : null,
-    track: item
-      ? {
-          id: item.id,
-          uri: item.uri,
-          title: item.name,
-          artist: (item.artists ?? []).map((a) => a.name).join(", "),
-          album: item.album?.name ?? "",
-          art: pickArt(item.album?.images ?? []),
-          durationMs: item.duration_ms,
-        }
-      : null,
+    track: l.track,
+    next: null,
+    device: l.device ? { name: l.device.name, type: l.device.type } : null,
   };
 }
 
-/** Smallest image at least 300 px wide (the card is 132 px at 2x), else the largest. */
+/** Newest of: this isolate's last reading, the KV copy, Spotify's recently played. */
+async function remembered(env: SpotifyEnv): Promise<Last | null> {
+  const s = await readStored(env);
+  if (last && (!s || last.at > s.at)) {
+    await persist(env, last); // playback vanished mid-song without a pause
+    return last;
+  }
+  if (s) return (last = s);
+  try {
+    const r = await spotify(env, "/me/player/recently-played?limit=1");
+    const body = await r.json<{ items?: { track: ApiItem; context: { uri: string } | null }[] }>();
+    const it = body.items && body.items[0];
+    if (!it) return null;
+    last = { track: toTrack(it.track), progressMs: 0, context: it.context ? it.context.uri : null, device: null, at: 0 };
+    return last;
+  } catch {
+    return null;
+  }
+}
+
+/** KV copy, re-read at most once a minute since other isolates may have saved newer. */
+async function readStored(env: SpotifyEnv): Promise<Last | null> {
+  if (Date.now() - storedAt < 60000) return stored;
+  storedAt = Date.now();
+  stored = await env.KV.get<Last>(LAST_KEY, "json");
+  return stored;
+}
+
+const keyOf = (l: Last) => l.track.id + "@" + Math.round(l.progressMs / 1000);
+
+async function persist(env: SpotifyEnv, l: Last): Promise<void> {
+  const s = await readStored(env);
+  if (s && (keyOf(s) === keyOf(l) || s.at > l.at)) return;
+  stored = l;
+  await env.KV.put(LAST_KEY, JSON.stringify(l));
+}
+
+async function upNext(env: SpotifyEnv, id: string): Promise<Track | null> {
+  if (queue && queue.forId === id && Date.now() - queue.at < QUEUE_TTL) return queue.next;
+  let next: Track | null = null;
+  try {
+    const q = await (await spotify(env, "/me/player/queue")).json<{ queue?: ApiItem[] }>();
+    const first = q.queue && q.queue[0];
+    next = first ? toTrack(first) : null;
+  } catch {
+    // The queue is a nicety; never fail the reading over it.
+  }
+  queue = { forId: id, at: Date.now(), next };
+  return next;
+}
+
+export function toNowPlaying(p: ApiPlayer): NowPlaying {
+  return {
+    state: p.item ? "ok" : "idle",
+    playing: p.is_playing && !!p.item,
+    active: true,
+    progressMs: p.progress_ms ?? 0,
+    at: Date.now(),
+    device: p.device ? { name: p.device.name, type: p.device.type } : null,
+    track: p.item ? toTrack(p.item) : null,
+    next: null,
+  };
+}
+
+/** Tracks and podcast episodes share one shape; the show stands in for artist and album. */
+function toTrack(i: ApiItem): Track {
+  const ep = i.type === "episode";
+  const show = i.show ? i.show.name : "";
+  return {
+    id: i.id ?? i.uri,
+    uri: i.uri,
+    title: i.name,
+    artist: ep ? show : (i.artists ?? []).map((a) => a.name).join(", "),
+    album: ep ? show : (i.album?.name ?? ""),
+    art: pickArt((ep ? i.images || (i.show && i.show.images) : i.album?.images) ?? []),
+    durationMs: i.duration_ms,
+  };
+}
+
+/** Smallest image at least 300 px wide (the cover is 176 px at 2x), else the largest. */
 function pickArt(images: ApiImage[]): string | null {
   const sorted = images.slice().sort((a, b) => (a.width ?? 0) - (b.width ?? 0));
   return (sorted.find((i) => (i.width ?? 0) >= 300) ?? sorted[sorted.length - 1])?.url ?? null;
@@ -208,20 +346,62 @@ function pickArt(images: ApiImage[]): string | null {
 export type PlayerAction = "play" | "pause" | "next" | "previous";
 
 export async function control(env: SpotifyEnv, action: string): Promise<void> {
+  const send = (path: string, method: string) =>
+    spotify(env, path, { method }).catch((e: unknown) => {
+      // 404 is Spotify's "no active device": nothing is playing anywhere.
+      if (e instanceof HttpError && e.status === 404) throw new HttpError(409, "nothing playing");
+      throw e;
+    });
   switch (action) {
     case "play":
-      await spotify(env, "/me/player/play", { method: "PUT" });
+      try {
+        await spotify(env, "/me/player/play", { method: "PUT" });
+      } catch (e) {
+        if (!(e instanceof HttpError && e.status === 404)) throw e;
+        await resume(env);
+      }
       return;
     case "pause":
-      await spotify(env, "/me/player/pause", { method: "PUT" });
+      await send("/me/player/pause", "PUT");
       return;
     case "next":
-      await spotify(env, "/me/player/next", { method: "POST" });
+      await send("/me/player/next", "POST");
       return;
     case "previous":
-      await spotify(env, "/me/player/previous", { method: "POST" });
+      await send("/me/player/previous", "POST");
       return;
     default:
       throw new HttpError(404, "unknown action");
   }
+}
+
+/**
+ * The session timed out: wake the last device (or any open one) and start the
+ * remembered track where it was paused, inside its album or playlist when possible.
+ */
+async function resume(env: SpotifyEnv): Promise<void> {
+  const prev = await remembered(env);
+  const { devices } = await (await spotify(env, "/me/player/devices")).json<{ devices: ApiDevice[] }>();
+  const usable = devices.filter((d) => d.id && !d.is_restricted);
+  const dev = usable.find((d) => !!prev && !!prev.device && d.id === prev.device.id) ?? usable[0];
+  if (!dev) throw new HttpError(409, "open Spotify on a device");
+
+  const put = (path: string, body: unknown) =>
+    spotify(env, path, { method: "PUT", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+
+  if (!prev) {
+    await put("/me/player", { device_ids: [dev.id], play: true });
+    return;
+  }
+  const path = "/me/player/play?device_id=" + encodeURIComponent(dev.id!);
+  const position_ms = prev.progressMs;
+  if (prev.context) {
+    try {
+      await put(path, { context_uri: prev.context, offset: { uri: prev.track.uri }, position_ms });
+      return;
+    } catch {
+      // Some contexts (artist radio, collections) reject an offset; play the track alone.
+    }
+  }
+  await put(path, { uris: [prev.track.uri], position_ms });
 }

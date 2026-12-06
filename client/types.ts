@@ -56,19 +56,24 @@ export interface Snapshot {
   status: { weather: SourceState; todoist: SourceState; calendar: SourceState };
 }
 
+export interface Track {
+  id: string;
+  uri: string;
+  title: string;
+  artist: string;
+  album: string;
+  art: string | null;
+  durationMs: number;
+}
+
 export interface NowPlaying {
   state: "off" | "login" | "idle" | "ok";
   playing: boolean;
+  /** false: Spotify dropped the session; this is the remembered last track. */
+  active: boolean;
   progressMs: number;
   at: number;
-  track: {
-    id: string;
-    uri: string;
-    title: string;
-    artist: string;
-    album: string;
-    art: string | null;
-    durationMs: number;
-  } | null;
+  track: Track | null;
+  next: Track | null;
   device: { name: string; type: string } | null;
 }
