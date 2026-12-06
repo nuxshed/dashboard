@@ -3,7 +3,7 @@ import { config } from "./config";
 import { error, HttpError, json } from "./http";
 import { getSnapshot } from "./snapshot";
 import { control, getNowPlaying, handleCallback, isConfigured, loginRedirect } from "./spotify";
-import { closeTask, quickAdd } from "./todoist";
+import { addTask, closeTask } from "./todoist";
 
 type Handler = (req: Request, env: Env, params: string[]) => Promise<Response> | Response;
 
@@ -16,9 +16,9 @@ const routes: [string, RegExp, Handler][] = [
   [
     "POST",
     /^\/api\/player\/([a-z]+)$/,
-    async (req, env, [action]) => {
+    async (_req, env, [action]) => {
       if (!isConfigured(env)) throw new HttpError(409, "spotify not configured");
-      await control(env, action!, await body(req));
+      await control(env, action!);
       return new Response(null, { status: 204 });
     },
   ],
@@ -36,8 +36,9 @@ const routes: [string, RegExp, Handler][] = [
     "POST",
     /^\/api\/tasks$/,
     async (req, env) => {
-      const { preset } = await body<{ preset?: number }>(req);
-      await quickAdd(requireTodoist(env), Number(preset));
+      const { text } = await body<{ text?: unknown }>(req);
+      if (typeof text !== "string") throw new HttpError(400, "text required");
+      await addTask(requireTodoist(env), text);
       return new Response(null, { status: 204 });
     },
   ],

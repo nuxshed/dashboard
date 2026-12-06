@@ -23,7 +23,6 @@ export function initMusic(status: (n: NowPlaying | null, error: boolean) => void
     const btn = closestWith(target, "data-action", $("np-controls"));
     if (btn) act(btn.getAttribute("data-action")!);
   });
-  onTap($("np-like"), () => act("like"));
   document.addEventListener("visibilitychange", () => (document.hidden ? stop() : poll()));
   poll();
 }
@@ -60,7 +59,7 @@ function render(n: NowPlaying): void {
   const card = $("np");
   const t = n.track;
 
-  card.className = CARD + (n.playing ? " playing" : "") + (n.state === "ok" ? "" : " off");
+  card.className = CARD + (n.state !== "ok" ? " off" : n.playing ? " playing" : " paused");
   text($("np-device"), n.device ? n.device.name : "");
 
   if (!t) {
@@ -75,7 +74,6 @@ function render(n: NowPlaying): void {
   text($("np-title"), t.title);
   text($("np-artist"), t.artist);
   setArt(t.art || "");
-  $("np-like").className = "np-like" + (t.liked ? " on" : "") + (t.liked === null ? " unknown" : "");
 
   // Jump (no transition) on track change or seek; glide otherwise.
   const jump = t.id !== prevId;
@@ -116,13 +114,15 @@ function setArt(url: string): void {
   const old = box.getElementsByTagName("img");
   if (!url) {
     while (old.length) box.removeChild(old[0]!);
+    box.className = "np-art";
     return;
   }
   const img = new Image();
   img.style.opacity = "0";
   img.onload = () => {
     if (artUrl !== url) return;
-    box.appendChild(img);
+    box.insertBefore(img, box.lastElementChild); // keep the paused overlay on top
+    box.className = "np-art has-art";
     img.offsetWidth; // force a style flush so the transition runs
     img.style.opacity = "1";
     setTimeout(() => {
@@ -135,23 +135,17 @@ function setArt(url: string): void {
 
 function act(action: string): void {
   if (!now || now.state !== "ok" || !now.track) return;
-  let body: unknown;
   if (action === "toggle") {
     action = now.playing ? "pause" : "play";
     // Optimistic: flip the icon and freeze/resume progress immediately.
     now.progressMs = Math.min(now.progressMs + (now.playing ? Date.now() - receivedAt : 0), now.track.durationMs);
     receivedAt = Date.now();
     now.playing = !now.playing;
-    $("np").className = CARD + (now.playing ? " playing" : "");
+    $("np").className = CARD + (now.playing ? " playing" : " paused");
     if (now.playing) startTicker();
     else stopTicker();
-  } else if (action === "like") {
-    action = now.track.liked ? "unlike" : "like";
-    now.track.liked = action === "like";
-    $("np-like").className = "np-like" + (now.track.liked ? " on" : "");
-    body = { uri: now.track.uri };
   }
-  api("/api/player/" + action, { method: "POST", body }).then(
+  api("/api/player/" + action, { method: "POST" }).then(
     () => setTimeout(poll, 350),
     (err: Error) => {
       log(action + ": " + err.message);

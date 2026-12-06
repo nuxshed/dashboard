@@ -5,8 +5,11 @@ let calendarDay = "";
 /** One timer, aligned to the minute boundary. */
 export function startClock(): void {
   const d = new Date();
-  text($("hh"), pad(d.getHours()));
-  text($("mm"), pad(d.getMinutes()));
+  const hm = pad(d.getHours()) + pad(d.getMinutes());
+  text($("h1"), hm.charAt(0));
+  text($("h2"), hm.charAt(1));
+  text($("m1"), hm.charAt(2));
+  text($("m2"), hm.charAt(3));
   text($("weekday"), DAYS[d.getDay()]!);
   text($("date"), d.getDate() + " " + MONTHS[d.getMonth()] + " " + d.getFullYear());
 

@@ -18,6 +18,8 @@ export interface Task {
   priority: number;
   time: string | null;
   overdue: boolean;
+  group: "today" | "inbox";
+  date: string | null;
   project: string;
   recurring: boolean;
 }
@@ -25,7 +27,6 @@ export interface Task {
 export interface Todo {
   tasks: Task[];
   doneToday: number;
-  quickAdd: { label: string }[];
 }
 
 export type SourceState = "ok" | "off" | "error";
@@ -50,7 +51,6 @@ export interface NowPlaying {
     album: string;
     art: string | null;
     durationMs: number;
-    liked: boolean | null;
   } | null;
   device: { name: string; type: string } | null;
 }

@@ -4,12 +4,8 @@ export const config = {
   timezone: "Asia/Kolkata",
   /** Upstream cache lifetimes, seconds. */
   ttl: { weather: 600, tasks: 15, projects: 3600 },
-  /** One-tap tasks on the To-Do card. `due` is Todoist natural language. */
-  quickAdd: [
-    { label: "Groceries", content: "Buy groceries", due: "today" },
-    { label: "Laundry", content: "Laundry", due: "today" },
-    { label: "Call home", content: "Call home", due: "today" },
-  ],
+  /** Todoist filter for the To-Do card: due today, overdue, and everything in the Inbox. */
+  todoFilter: "today | overdue | #Inbox",
   /** Max bytes accepted by /api/log per request. */
   logLimit: 4096,
 } as const;

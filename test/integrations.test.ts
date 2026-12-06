@@ -33,20 +33,24 @@ describe("todoist mapping", () => {
     due: due ? { date: due, datetime: datetime ?? null, is_recurring: false } : null,
   });
 
-  it("sorts by priority, then time, then Todoist order, and flags overdue", () => {
+  it("groups today/overdue before inbox, then sorts by priority and time", () => {
     const out = toTasks(
       [
         task("1", 1, "2026-12-06"),
         task("2", 4, "2026-12-06", "2026-12-06T18:00:00"),
         task("3", 4, "2026-12-06", "2026-12-06T09:30:00"),
         task("4", 2, "2026-12-04"),
+        task("5", 4, null),
+        task("6", 1, "2026-12-09"),
       ],
-      { p1: "Home" },
+      { p1: "Inbox" },
       "2026-12-06",
     );
-    expect(out.map((t) => t.id)).toEqual(["3", "2", "4", "1"]);
-    expect(out[0]).toMatchObject({ time: "09:30", project: "Home", overdue: false });
-    expect(out[2]!.overdue).toBe(true);
+    expect(out.map((t) => t.id)).toEqual(["3", "2", "4", "1", "5", "6"]);
+    expect(out[0]).toMatchObject({ time: "09:30", group: "today", date: null, overdue: false });
+    expect(out[2]).toMatchObject({ overdue: true, group: "today", date: "Dec 4" });
+    expect(out[4]).toMatchObject({ group: "inbox", date: null });
+    expect(out[5]).toMatchObject({ group: "inbox", date: "Dec 9" });
   });
 
   it("computes local midnight in UTC for IST", () => {
@@ -111,7 +115,7 @@ describe("integration routes", () => {
 
   it("409s task actions when Todoist is not configured", async () => {
     expect((await call("/api/tasks/123/close", { method: "POST", headers: auth })).status).toBe(409);
-    expect((await call("/api/tasks", { method: "POST", headers: auth, body: '{"preset":0}' })).status).toBe(409);
+    expect((await call("/api/tasks", { method: "POST", headers: auth, body: '{"text":"milk"}' })).status).toBe(409);
   });
 
   it("405s wrong methods", async () => {

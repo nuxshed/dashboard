@@ -1,8 +1,8 @@
 import { HttpError } from "./http";
 
 /**
- * Spotify Web API, Authorization Code flow, single user. Only endpoints still open to
- * Development Mode apps after the Feb 2026 changes are used (player/*, /me/library).
+ * Spotify Web API, Authorization Code flow, single user. Only player/* endpoints are
+ * used, which stay open to Development Mode apps after the Feb 2026 changes.
  *
  * KV layout (free tier: 1,000 writes/day, so never write per poll):
  *   spotify:refresh       refresh token (written at login, and if Spotify rotates it)
@@ -16,8 +16,6 @@ const SCOPES = [
   "user-modify-playback-state",
   "user-read-currently-playing",
   "user-read-recently-played",
-  "user-library-read",
-  "user-library-modify",
 ].join(" ");
 
 export type SpotifyEnv = Pick<Env, "KV" | "SPOTIFY_CLIENT_ID" | "SPOTIFY_CLIENT_SECRET">;
@@ -144,7 +142,6 @@ export interface NowPlaying {
     album: string;
     art: string | null;
     durationMs: number;
-    liked: boolean | null;
   } | null;
   device: { name: string; type: string } | null;
 }
@@ -167,8 +164,6 @@ interface ApiPlayer {
   } | null;
 }
 
-const likedCache = new Map<string, boolean>();
-
 export async function getNowPlaying(env: SpotifyEnv): Promise<NowPlaying> {
   const empty = (state: NowPlaying["state"]): NowPlaying => ({ state, playing: false, progressMs: 0, at: Date.now(), track: null, device: null });
   if (!isConfigured(env)) return empty("off");
@@ -177,9 +172,7 @@ export async function getNowPlaying(env: SpotifyEnv): Promise<NowPlaying> {
   const res = await spotify(env, "/me/player?additional_types=track");
   if (res.status === 204) return empty("idle");
   const p = await res.json<ApiPlayer>();
-  const now = toNowPlaying(p);
-  if (now.track) now.track.liked = await isLiked(env, now.track.uri);
-  return now;
+  return toNowPlaying(p);
 }
 
 export function toNowPlaying(p: ApiPlayer): NowPlaying {
@@ -199,7 +192,6 @@ export function toNowPlaying(p: ApiPlayer): NowPlaying {
           album: item.album?.name ?? "",
           art: pickArt(item.album?.images ?? []),
           durationMs: item.duration_ms,
-          liked: null,
         }
       : null,
   };
@@ -211,27 +203,11 @@ function pickArt(images: ApiImage[]): string | null {
   return (sorted.find((i) => (i.width ?? 0) >= 300) ?? sorted[sorted.length - 1])?.url ?? null;
 }
 
-/** Checked once per track and remembered; failures just hide the heart state. */
-async function isLiked(env: SpotifyEnv, uri: string): Promise<boolean | null> {
-  const hit = likedCache.get(uri);
-  if (hit !== undefined) return hit;
-  try {
-    const res = await spotify(env, `/me/library/contains?uris=${encodeURIComponent(uri)}`);
-    const body = await res.json<boolean[]>();
-    const liked = !!body[0];
-    if (likedCache.size > 200) likedCache.clear();
-    likedCache.set(uri, liked);
-    return liked;
-  } catch {
-    return null;
-  }
-}
-
 // ---------- controls ----------
 
-export type PlayerAction = "play" | "pause" | "next" | "previous" | "like" | "unlike";
+export type PlayerAction = "play" | "pause" | "next" | "previous";
 
-export async function control(env: SpotifyEnv, action: string, body: { uri?: string }): Promise<void> {
+export async function control(env: SpotifyEnv, action: string): Promise<void> {
   switch (action) {
     case "play":
       await spotify(env, "/me/player/play", { method: "PUT" });
@@ -245,14 +221,6 @@ export async function control(env: SpotifyEnv, action: string, body: { uri?: str
     case "previous":
       await spotify(env, "/me/player/previous", { method: "POST" });
       return;
-    case "like":
-    case "unlike": {
-      const uri = body.uri ?? "";
-      if (!/^spotify:track:[A-Za-z0-9]{10,40}$/.test(uri)) throw new HttpError(400, "bad track uri");
-      await spotify(env, `/me/library?uris=${encodeURIComponent(uri)}`, { method: action === "like" ? "PUT" : "DELETE" });
-      likedCache.set(uri, action === "like");
-      return;
-    }
     default:
       throw new HttpError(404, "unknown action");
   }

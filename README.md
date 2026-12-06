@@ -32,11 +32,11 @@ Open `http://localhost:8787/?k=<DASH_KEY>`.
 | Route | Auth | Notes |
 | --- | --- | --- |
 | `GET /api/health` | none | `{ ok, version }`, used by the deploy smoke test |
-| `GET /api/snapshot` | key | Weather (cached 10 min) + Todoist today/overdue (cached 15 s) + per-source status |
+| `GET /api/snapshot` | key | Weather (cached 10 min) + Todoist today, overdue and Inbox (cached 15 s) + per-source status |
 | `GET /api/now` | key | Spotify playback state; `state` is `off` / `login` / `idle` / `ok` |
-| `POST /api/player/:action` | key | `play`, `pause`, `next`, `previous`, `like` / `unlike` (body `{ uri }`) |
+| `POST /api/player/:action` | key | `play`, `pause`, `next`, `previous` |
 | `POST /api/tasks/:id/close` | key | Complete a task |
-| `POST /api/tasks` | key | Quick-add preset `{ preset: index }` from `worker/config.ts` |
+| `POST /api/tasks` | key | Add a task `{ text }` using Todoist Quick Add syntax |
 | `POST /api/log` | key | Client errors from the iPad → `npm run tail` |
 | `GET /auth/spotify/login?k=` | key | One-time Spotify OAuth; callback at `/auth/spotify/callback` |
 
@@ -52,10 +52,10 @@ Auth is the `x-dash-key` header, or `?k=` where headers can't be set.
 `http://127.0.0.1:8787/auth/spotify/callback` (Spotify rejects `localhost`). Then
 `npx wrangler secret put SPOTIFY_CLIENT_ID` and `SPOTIFY_CLIENT_SECRET`, and open
 `https://dashboard.nuxsh.workers.dev/auth/spotify/login?k=<DASH_KEY>` once on a laptop.
-Dev Mode apps need the owner on Premium (Feb 2026). Only player endpoints and
-`/me/library` are used, which stay open to Dev Mode.
+Dev Mode apps need the owner on Premium (Feb 2026). Only player endpoints are
+used, which stay open to Dev Mode.
 
-Quick-add presets, location and cache times live in `worker/config.ts`.
+The Todoist filter, location and cache times live in `worker/config.ts`.
 
 ## Deploy
 

@@ -14,6 +14,10 @@ export interface Task {
   /** Local "HH:MM" when the task has a time, else null. */
   time: string | null;
   overdue: boolean;
+  /** "today" = due today or overdue; "inbox" = everything else the filter returned. */
+  group: "today" | "inbox";
+  /** Short due date ("Dec 9") for tasks due on another day, else null. */
+  date: string | null;
   project: string;
   recurring: boolean;
 }
@@ -21,7 +25,6 @@ export interface Task {
 export interface Todo {
   tasks: Task[];
   doneToday: number;
-  quickAdd: { label: string }[];
 }
 
 interface ApiTask {
@@ -73,7 +76,7 @@ export function getTodo(token: string): Promise<Todo> {
     const since = localMidnightUtc(today);
     const until = new Date(since.getTime() + 86400000);
     const [tasks, projects, done] = await Promise.all([
-      all<ApiTask>(token, `/tasks/filter?query=${encodeURIComponent("today | overdue")}&limit=200`),
+      all<ApiTask>(token, `/tasks/filter?query=${encodeURIComponent(config.todoFilter)}&limit=200`),
       getProjects(token),
       all<unknown>(
         token,
@@ -84,7 +87,6 @@ export function getTodo(token: string): Promise<Todo> {
     return {
       tasks: toTasks(tasks, projects, today),
       doneToday: done.length,
-      quickAdd: config.quickAdd.map((q) => ({ label: q.label })),
     };
   });
 }
@@ -97,26 +99,35 @@ function getProjects(token: string): Promise<Record<string, string>> {
   });
 }
 
-/** Sorted by priority (urgent first), then timed tasks by time, then Todoist's own order. */
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/**
+ * Today/overdue first, then the rest of the Inbox. Within each group: priority
+ * (urgent first), timed tasks by time, then Todoist's own order.
+ */
 export function toTasks(raw: ApiTask[], projects: Record<string, string>, today: string): Task[] {
   return raw
     .map((t) => {
+      const day = t.due ? t.due.date.slice(0, 10) : null;
       const dt = t.due?.datetime ?? null;
+      const group = day !== null && day <= today ? ("today" as const) : ("inbox" as const);
       return {
-        sort: [-t.priority, dt ? dt : "~", t.child_order] as const,
+        sort: [group === "today" ? 0 : 1, -t.priority, dt ?? day ?? "~", t.child_order] as const,
         task: {
           id: t.id,
           content: t.content,
           priority: t.priority,
           time: dt && dt.length >= 16 ? dt.slice(11, 16) : null,
-          overdue: !!t.due && t.due.date.slice(0, 10) < today,
+          overdue: day !== null && day < today,
+          group,
+          date: day && day !== today ? MONTHS[Number(day.slice(5, 7)) - 1] + " " + Number(day.slice(8, 10)) : null,
           project: projects[t.project_id] ?? "",
           recurring: !!t.due?.is_recurring,
         },
       };
     })
     .sort((a, b) => {
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 4; i++) {
         const x = a.sort[i]!;
         const y = b.sort[i]!;
         if (x < y) return -1;
@@ -133,12 +144,10 @@ export async function closeTask(token: string, id: string): Promise<void> {
   await invalidate(TASKS_KEY);
 }
 
-export async function quickAdd(token: string, index: number): Promise<void> {
-  const preset = config.quickAdd[index];
-  if (!preset) throw new HttpError(400, "unknown preset");
-  await todoist(token, "/tasks", {
-    method: "POST",
-    body: JSON.stringify({ content: preset.content, due_string: preset.due }),
-  });
+/** Add a task with Todoist's Quick Add parsing ("call mom tomorrow 6pm p1 #Home"). */
+export async function addTask(token: string, text: string): Promise<void> {
+  const clean = text.trim().slice(0, 500);
+  if (!clean) throw new HttpError(400, "empty task");
+  await todoist(token, "/tasks/quick", { method: "POST", body: JSON.stringify({ text: clean }) });
   await invalidate(TASKS_KEY);
 }
