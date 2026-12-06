@@ -63,20 +63,25 @@ describe("routing", () => {
 
 describe("weather", () => {
   it("maps Open-Meteo to the snapshot shape", () => {
-    const hours = Array.from({ length: 24 }, (_, i) => `2026-12-05T${String(i).padStart(2, "0")}:00`);
+    const hours = Array.from({ length: 48 }, (_, i) => `2026-12-0${5 + Math.floor(i / 24)}T${String(i % 24).padStart(2, "0")}:00`);
+    const days = ["2026-12-05", "2026-12-06", "2026-12-07", "2026-12-08", "2026-12-09", "2026-12-10"];
     const w = toWeather({
       current: { time: "2026-12-05T14:15", temperature_2m: 27.6, apparent_temperature: 30.2, weather_code: 2, is_day: 1 },
-      hourly: { time: hours, temperature_2m: hours.map((_, i) => 20 + i / 2), weather_code: hours.map(() => 0) },
+      hourly: { time: hours, temperature_2m: hours.map((_, i) => 20 + i / 2) },
       daily: {
-        temperature_2m_max: [29.4],
-        temperature_2m_min: [17.2],
-        sunrise: ["2026-12-05T06:31"],
-        sunset: ["2026-12-05T17:41"],
+        time: days,
+        weather_code: days.map(() => 61),
+        temperature_2m_max: days.map(() => 29.4),
+        temperature_2m_min: days.map(() => 17.2),
+        sunrise: days.map((d) => `${d}T06:31`),
+        sunset: days.map((d) => `${d}T17:41`),
       },
     });
-    expect(w).toMatchObject({ location: "Hyderabad", temp: 28, feelsLike: 30, condition: "Partly cloudy", high: 29, low: 17, sunrise: "06:31", isDay: true });
-    expect(w.hourly).toHaveLength(10); // 14:00 through 23:00
-    expect(w.hourly[0]).toEqual({ time: "14:00", temp: 27, code: 0 });
+    expect(w).toMatchObject({ location: "Hyderabad, India", temp: 28, feelsLike: 30, condition: "Partly Cloudy", sunrise: "06:31", isDay: true });
+    expect(w.today).toHaveLength(24);
+    expect(w.today[14]).toBe(27);
+    expect(w.daily).toHaveLength(6);
+    expect(w.daily[1]).toEqual({ date: "2026-12-06", high: 29, low: 17, code: 61, condition: "Rain" });
   });
 
   it("describes WMO codes", () => {

@@ -6,11 +6,10 @@ export interface Weather {
   code: number;
   condition: string;
   isDay: boolean;
-  high: number;
-  low: number;
   sunrise: string;
   sunset: string;
-  hourly: { time: string; temp: number; code: number }[];
+  today: number[];
+  daily: { date: string; high: number; low: number; code: number; condition: string }[];
 }
 
 export interface Snapshot {
