@@ -1,6 +1,22 @@
 import { $, clear, DAYS, el, MONTHS, pad, text } from "./dom";
 
 let calendarDay = "";
+let eventDays: Record<string, boolean> = {};
+
+const dayKey = (d: Date) => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+
+/** Mark days that have calendar events with a dot under the date. */
+export function setEventDays(days: Record<string, boolean>): void {
+  eventDays = days;
+  const cells = $("cal").children;
+  for (let i = 0; i < cells.length; i++) {
+    const cell = cells[i] as HTMLElement;
+    const base = cell.className.replace(/ ?\be\b/, "");
+    cell.className = eventDays[cell.getAttribute("data-day")!] ? (base ? base + " e" : "e") : base;
+  }
+}
+
+export { dayKey };
 
 /** One timer, aligned to the minute boundary. */
 export function startClock(): void {
@@ -31,7 +47,9 @@ function renderCalendar(today: Date): void {
   const offset = new Date(y, m, 1).getDay();
   for (let i = 0; i < 42; i++) {
     const d = new Date(y, m, 1 - offset + i);
-    const cell = el("span", d.getMonth() !== m ? "o" : d.getDate() === today.getDate() ? "t" : "");
+    const cls = d.getMonth() !== m ? "o" : d.getDate() === today.getDate() ? "t" : "";
+    const cell = el("span", cls + (eventDays[dayKey(d)] ? (cls ? " e" : "e") : ""));
+    cell.setAttribute("data-day", dayKey(d));
     cell.appendChild(el("b", "", String(d.getDate())));
     frag.appendChild(cell);
   }

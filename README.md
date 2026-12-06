@@ -9,7 +9,7 @@ Live at **https://dashboard.nuxsh.workers.dev** (open once as `/?k=<DASH_KEY>`).
 ## Layout
 
 ```
-worker/      Worker: router (index.ts), auth, cache, weather, todoist, spotify, snapshot
+worker/      Worker: router (index.ts), auth, cache, weather, todoist, spotify, calendar + ics parser, snapshot
 client/      index.html, styles.css, app.ts + modules (vanilla TS → Safari 12)
 scripts/     build.mjs: bundles client into one inlined dist/index.html, enforces 30 KB gzip budget
 test/        Vitest unit tests for the Worker
@@ -32,7 +32,7 @@ Open `http://localhost:8787/?k=<DASH_KEY>`.
 | Route | Auth | Notes |
 | --- | --- | --- |
 | `GET /api/health` | none | `{ ok, version }`, used by the deploy smoke test |
-| `GET /api/snapshot` | key | Weather (cached 10 min) + Todoist today, overdue and Inbox (cached 15 s) + per-source status |
+| `GET /api/snapshot` | key | Weather (10 min) + Todoist today, overdue and Inbox (15 s) + calendar agenda (5 min) + per-source status |
 | `GET /api/now` | key | Spotify playback state; `state` is `off` / `login` / `idle` / `ok` |
 | `POST /api/player/:action` | key | `play`, `pause`, `next`, `previous` |
 | `POST /api/tasks/:id/close` | key | Complete a task |
@@ -55,7 +55,14 @@ Auth is the `x-dash-key` header, or `?k=` where headers can't be set.
 Dev Mode apps need the owner on Premium (Feb 2026). Only player endpoints are
 used, which stay open to Dev Mode.
 
-The Todoist filter, location and cache times live in `worker/config.ts`.
+**Calendars:** private ICS links (iCloud "Public Calendar", Google "Secret address")
+go in the `ICS_URLS` secret, comma separated. To reuse the Quickshell agenda list:
+
+```sh
+python3 -c "import json,os;print(','.join(json.load(open(os.path.expanduser('~/.local/state/quickshell/agenda.json')))['sources']))" | npx wrangler secret put ICS_URLS
+```
+
+The Todoist filter, location, calendar look-ahead and cache times live in `worker/config.ts`.
 
 ## Deploy
 

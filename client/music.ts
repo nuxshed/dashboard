@@ -13,12 +13,9 @@ let receivedAt = 0;
 let timer = 0;
 let ticker = 0;
 let artUrl = "";
-let lastOk = 0;
-let onStatus: (n: NowPlaying | null, error: boolean) => void = () => {};
 
 /** Now Playing: poll fast while playing, slow otherwise; progress interpolated locally. */
-export function initMusic(status: (n: NowPlaying | null, error: boolean) => void): void {
-  onStatus = status;
+export function initMusic(): void {
   onTap($("np-controls"), (target) => {
     const btn = closestWith(target, "data-action", $("np-controls"));
     if (btn) act(btn.getAttribute("data-action")!);
@@ -26,8 +23,6 @@ export function initMusic(status: (n: NowPlaying | null, error: boolean) => void
   document.addEventListener("visibilitychange", () => (document.hidden ? stop() : poll()));
   poll();
 }
-
-export const musicLastOk = () => lastOk;
 
 function stop(): void {
   clearTimeout(timer);
@@ -39,14 +34,11 @@ function poll(): void {
   clearTimeout(timer);
   api<NowPlaying>("/api/now").then(
     (n) => {
-      lastOk = Date.now();
       render(n);
-      onStatus(n, false);
       timer = window.setTimeout(poll, n.playing ? PLAYING_MS : IDLE_MS);
     },
     (err: Error) => {
       log("now: " + err.message);
-      onStatus(now, true);
       timer = window.setTimeout(poll, ERROR_MS);
     },
   );

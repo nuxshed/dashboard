@@ -31,13 +31,29 @@ export interface Todo {
   doneToday: number;
 }
 
+export interface CalendarEvent {
+  title: string;
+  location: string;
+  start: number;
+  end: number;
+  allDay: boolean;
+  cal: number;
+}
+
+export interface Agenda {
+  calendars: { name: string; color: string }[];
+  events: CalendarEvent[];
+  failed: number;
+}
+
 export type SourceState = "ok" | "off" | "error";
 
 export interface Snapshot {
   generatedAt: string;
   weather: Weather | null;
   todo: Todo | null;
-  status: { weather: SourceState; todoist: SourceState };
+  agenda: Agenda | null;
+  status: { weather: SourceState; todoist: SourceState; calendar: SourceState };
 }
 
 export interface NowPlaying {

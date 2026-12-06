@@ -4,3 +4,5 @@ DASH_KEY=change-me-long-random-string
 TODOIST_TOKEN=
 SPOTIFY_CLIENT_ID=
 SPOTIFY_CLIENT_SECRET=
+# Private ICS links, one per line inside quotes (iCloud "Public Calendar" / Google "Secret address").
+ICS_URLS=

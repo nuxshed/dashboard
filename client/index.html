@@ -31,24 +31,8 @@
         </div>
       </section>
       <section class="widget grow">
-        <h2>Now Playing <span class="h2-meta" id="np-device"></span></h2>
-        <div class="card grow np off" id="np">
-          <div class="np-stage" id="np-controls">
-            <button class="np-skip" data-action="previous" aria-label="Previous"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="2.4" height="14" rx="1"/><path d="M19 6.1v11.8a.7.7 0 0 1-1.1.6L9.6 12.6a.7.7 0 0 1 0-1.2l8.3-5.9a.7.7 0 0 1 1.1.6z"/></svg></button>
-            <button class="np-art" id="np-art" data-action="toggle" aria-label="Play or pause">
-              <svg class="np-ph" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
-              <span class="np-paused"><svg viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg></span>
-            </button>
-            <button class="np-skip" data-action="next" aria-label="Next"><svg viewBox="0 0 24 24"><rect x="16.6" y="5" width="2.4" height="14" rx="1"/><path d="M5 6.1v11.8a.7.7 0 0 0 1.1.6l8.3-5.9a.7.7 0 0 0 0-1.2L6.1 5.5A.7.7 0 0 0 5 6.1z"/></svg></button>
-          </div>
-          <div class="np-info">
-            <div class="np-meta">
-              <div class="np-title" id="np-title">Not playing</div>
-              <div class="np-artist" id="np-artist">Spotify</div>
-            </div>
-          </div>
-          <div class="np-time"><span id="np-pos">0:00</span><div class="np-progress"><i id="np-bar"></i></div><span id="np-dur">0:00</span></div>
-        </div>
+        <h2>Events <span class="h2-meta" id="ev-meta"></span></h2>
+        <div class="card grow events" id="events"></div>
       </section>
     </div>
 
@@ -91,11 +75,27 @@
       </section>
       <section class="widget">
         <h2>Forecast</h2>
-        <div class="card" id="forecast"></div>
+        <div class="card forecast" id="forecast"></div>
       </section>
       <section class="widget grow">
-        <h2>Services</h2>
-        <div class="card grow" id="services"></div>
+        <h2>Now Playing <span class="h2-meta" id="np-device"></span></h2>
+        <div class="card grow np off" id="np">
+          <div class="np-stage" id="np-controls">
+            <button class="np-skip" data-action="previous" aria-label="Previous"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="2.4" height="14" rx="1"/><path d="M19 6.1v11.8a.7.7 0 0 1-1.1.6L9.6 12.6a.7.7 0 0 1 0-1.2l8.3-5.9a.7.7 0 0 1 1.1.6z"/></svg></button>
+            <button class="np-art" id="np-art" data-action="toggle" aria-label="Play or pause">
+              <svg class="np-ph" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <span class="np-paused"><svg viewBox="0 0 24 24"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l10.6-6.8a.8.8 0 0 0 0-1.4L9.2 4.5A.8.8 0 0 0 8 5.2z"/></svg></span>
+            </button>
+            <button class="np-skip" data-action="next" aria-label="Next"><svg viewBox="0 0 24 24"><rect x="16.6" y="5" width="2.4" height="14" rx="1"/><path d="M5 6.1v11.8a.7.7 0 0 0 1.1.6l8.3-5.9a.7.7 0 0 0 0-1.2L6.1 5.5A.7.7 0 0 0 5 6.1z"/></svg></button>
+          </div>
+          <div class="np-info">
+            <div class="np-meta">
+              <div class="np-title" id="np-title">Not playing</div>
+              <div class="np-artist" id="np-artist">Spotify</div>
+            </div>
+          </div>
+          <div class="np-time"><span id="np-pos">0:00</span><div class="np-progress"><i id="np-bar"></i></div><span id="np-dur">0:00</span></div>
+        </div>
       </section>
     </div>
   </div>

@@ -24,31 +24,18 @@ function renderHours(w: Weather): void {
   });
 }
 
+/** Six days in one row: day, high, low. */
 function renderForecast(w: Weather): void {
   const box = $("forecast");
   if (!changed(box, w.daily.map((d) => d.date + d.low + d.high).join("|"))) return;
   clear(box);
-
-  let lo = Infinity;
-  let hi = -Infinity;
-  for (const d of w.daily) {
-    lo = Math.min(lo, d.low);
-    hi = Math.max(hi, d.high);
-  }
-  const span = Math.max(hi - lo, 1);
   w.daily.forEach((d, i) => {
-    const row = el("div", "fc");
     const ymd = d.date.split("-"); // no destructuring: Safari 12 has a bug esbuild can't lower
     const date = new Date(Number(ymd[0]), Number(ymd[1]) - 1, Number(ymd[2]));
-    row.appendChild(el("span", "fc-day", i === 0 ? "Today" : DOW[date.getDay()]));
-    row.appendChild(el("span", "fc-lo", d.low + "°"));
-    const range = el("span", "fc-range");
-    const fill = el("i");
-    fill.style.left = ((d.low - lo) / span) * 100 + "%";
-    fill.style.right = ((hi - d.high) / span) * 100 + "%";
-    range.appendChild(fill);
-    row.appendChild(range);
-    row.appendChild(el("span", "fc-hi", d.high + "°"));
-    box.appendChild(row);
+    const col = el("div", "fc");
+    col.appendChild(el("span", "fc-day", i === 0 ? "Today" : DOW[date.getDay()]));
+    col.appendChild(el("span", "fc-hi", d.high + "°"));
+    col.appendChild(el("span", "fc-lo", d.low + "°"));
+    box.appendChild(col);
   });
 }

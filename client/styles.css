@@ -66,7 +66,7 @@ button, input { font: inherit; color: inherit; background: none; border: 0; outl
 .leds.bad i:first-child { background: var(--alert); }
 
 /* ---------- grid ---------- */
-.grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px minmax(0, 1fr) 276px; grid-column-gap: 22px; }
+.grid { flex: 1; min-height: 0; display: grid; grid-template-columns: 296px minmax(0, 1fr) 280px; grid-column-gap: 22px; }
 .col { display: flex; flex-direction: column; min-height: 0; }
 .widget { display: flex; flex-direction: column; margin-bottom: 18px; }
 .widget:last-child { margin-bottom: 0; }
@@ -94,6 +94,8 @@ button, input { font: inherit; color: inherit; background: none; border: 0; outl
 .cal span b { display: block; font-weight: 400; border-radius: 4px; }
 .cal .o { color: var(--faint); }
 .cal .t b { background: #2c2c2c; color: #fff; }
+.cal span { position: relative; }
+.cal .e:after { content: ""; position: absolute; left: 50%; bottom: 1px; width: 4px; height: 4px; margin-left: -2px; border-radius: 2px; background: var(--accent); opacity: 0.8; }
 
 /* ---------- clock ---------- */
 .bigclock { padding: 22px 22px 18px; }
@@ -110,14 +112,6 @@ button, input { font: inherit; color: inherit; background: none; border: 0; outl
   color: var(--muted);
 }
 .bc-date span + span { color: var(--dim); }
-
-/* ---------- services ---------- */
-.svc { display: flex; align-items: center; height: 28px; }
-.svc span { flex: 1; }
-.svc em { font-style: normal; font-size: 11px; color: var(--dim); margin-right: 10px; }
-.svc svg { width: 15px; height: 15px; color: var(--faint); }
-.svc.ok svg { color: var(--accent); }
-.svc.bad svg { color: var(--alert); }
 
 /* ---------- now playing: the cover is the play/pause button ---------- */
 .np { display: flex; flex-direction: column; justify-content: center; padding: 16px 16px 14px; }
@@ -204,15 +198,29 @@ button, input { font: inherit; color: inherit; background: none; border: 0; outl
 .w-loc { display: flex; align-items: center; margin-top: 12px; font-size: 11px; }
 .w-loc svg { width: 12px; height: 12px; margin-right: 5px; fill: none; stroke: currentColor; stroke-width: 2; }
 
-/* ---------- forecast ---------- */
-.fc { display: flex; align-items: center; height: 29px; font-size: 13px; }
-.fc-day { width: 48px; color: var(--muted); }
-.fc:first-child .fc-day { color: var(--text); }
-.fc-lo, .fc-hi { width: 34px; }
-.fc-lo { color: var(--dim); text-align: right; }
-.fc-hi { text-align: right; }
-.fc-range { position: relative; flex: 1; height: 4px; margin: 0 4px 0 12px; border-radius: 2px; background: var(--raised); }
-.fc-range i { position: absolute; top: 0; bottom: 0; border-radius: 2px; background: -webkit-linear-gradient(left, #6aa6d8, var(--accent)); background: linear-gradient(90deg, #6aa6d8, var(--accent)); }
+/* ---------- forecast: one compact row of days ---------- */
+.forecast { display: flex; padding: 12px 10px; }
+.fc { flex: 1; text-align: center; }
+.fc-day { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
+.fc:first-child .fc-day { color: var(--accent); }
+.fc-hi { display: block; margin-top: 4px; font-size: 14px; color: var(--text); }
+.fc-lo { display: block; font-size: 11px; color: var(--dim); }
+
+/* ---------- events ---------- */
+.events { padding-top: 4px; padding-bottom: 0; }
+.ev-day { margin-top: 10px; padding-bottom: 2px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dim); }
+.ev { position: relative; display: flex; align-items: flex-start; padding: 6px 0 6px 11px; }
+.ev-bar { position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; }
+.ev-time { width: 48px; flex-shrink: 0; padding-top: 1px; font-size: 12px; color: var(--muted); }
+.ev-time.ad { padding-top: 3px; font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--dim); }
+.ev-main { flex: 1; min-width: 0; }
+.ev-title, .ev-meta { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ev-title { font-size: 13px; color: var(--text); }
+.ev-meta { font-size: 11px; color: var(--dim); margin-top: 1px; }
+.ev.live { margin: 0 -8px; padding-left: 19px; padding-right: 8px; border-radius: 6px; background: var(--raised); }
+.ev.live .ev-bar { left: 8px; }
+.ev.live .ev-time { color: var(--accent); }
+.ev.live .ev-title { color: var(--bright); }
 
 /* ---------- debug overlay (3-finger tap) ---------- */
 .debug { position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 24px; overflow: auto; background: rgba(0, 0, 0, 0.94); color: var(--accent); font: 12px/1.4 var(--mono); white-space: pre-wrap; z-index: 10; }
